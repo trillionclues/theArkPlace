@@ -1,0 +1,28 @@
+---
+import { desc, eq } from 'drizzle-orm';
+import Base from '../layouts/Base.astro';
+import { releases } from '../db/schema';
+import { db } from '../lib/db';
+import { mediaUrl } from '../lib/media';
+
+const latest = await db().select().from(releases)
+  .where(eq(releases.status, 'published'))
+  .orderBy(desc(releases.publishedAt))
+  .limit(20);
+---
+<Base>
+  <h1>The Ark Place</h1>
+  <ul>
+    {latest.map((r) => (
+      <li>
+        {r.title}
+        {r.audioKey && (
+          <>
+            <button data-play={mediaUrl(r.audioKey)} data-title={r.title}>Play</button>
+            <a href={`/api/download/${r.slug}`} data-astro-reload>Download</a>
+          </>
+        )}
+      </li>
+    ))}
+  </ul>
+</Base>

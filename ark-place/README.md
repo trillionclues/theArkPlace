@@ -18,11 +18,11 @@ A gospel music blog: visitors stream and download new songs, watch new videos an
 ## Quick start
 
 ```bash
-npm install
+pnpm install
 cp .dev.vars.example .dev.vars
-npm run db:migrate:local
-npm run db:seed        # once
-npm run dev            # http://localhost:4321
+pnpm run db:migrate:local
+pnpm run db:seed        # once
+pnpm run dev            # http://localhost:4321
 ```
 
 No Cloudflare account is needed for local work.

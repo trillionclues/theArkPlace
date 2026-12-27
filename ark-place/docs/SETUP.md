@@ -5,7 +5,7 @@
 | Tool    | Version                      |
 | ------- | ---------------------------- |
 | Node.js | 24 LTS, or 22.23.4 and later |
-| npm     | Comes with Node              |
+| pnpm    | Comes with Node              |
 | Git     | Any recent version           |
 
 `cf`, Drizzle Kit and Astro install with the project. Nothing global is needed.
@@ -15,11 +15,11 @@
 ```bash
 unzip ark-place-starter.zip && cd ark-place
 git init
-npm install
+pnpm install
 cp .dev.vars.example .dev.vars
-npm run db:migrate:local
-npm run db:seed
-npm run dev
+pnpm run db:migrate:local
+pnpm run db:seed
+pnpm run dev
 ```
 
 Open http://localhost:4321. You should see "Still Waters", the seeded release. It has no audio, so no Play button yet.

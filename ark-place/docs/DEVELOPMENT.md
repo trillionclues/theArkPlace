@@ -2,15 +2,15 @@
 
 ## Commands
 
-| Command                    | Does                                                  |
-| -------------------------- | ----------------------------------------------------- |
-| `npm run dev`              | Local site with local D1 and R2                       |
-| `npm run check`            | Regenerates Cloudflare types, then type-checks        |
-| `npm run build`            | Production build                                      |
-| `npm run preview`          | Runs the production build locally (run `build` first) |
-| `npm run db:generate`      | Writes a new SQL migration from the schema            |
-| `npm run db:migrate:local` | Applies migrations to the local database              |
-| `npx astro dev stop`       | Stops a dev server left running                       |
+| Command                     | Does                                                  |
+| --------------------------- | ----------------------------------------------------- |
+| `pnpm run dev`              | Local site with local D1 and R2                       |
+| `pnpm run check`            | Regenerates Cloudflare types, then type-checks        |
+| `pnpm run build`            | Production build                                      |
+| `pnpm run preview`          | Runs the production build locally (run `build` first) |
+| `pnpm run db:generate`      | Writes a new SQL migration from the schema            |
+| `pnpm run db:migrate:local` | Applies migrations to the local database              |
+| `npx astro dev stop`        | Stops a dev server left running                       |
 
 ## Folder layout
 
@@ -44,21 +44,21 @@ src/
 ## Changing the database
 
 1. Edit `src/db/schema.ts`.
-2. `npm run db:generate`
+2. `pnpm run db:generate`
 3. Read the new SQL file in `migrations/`.
-4. `npm run db:migrate:local`
+4. `pnpm run db:migrate:local`
 5. Commit the schema and migration together.
 
 Never edit a migration that has reached production. Add a new one. Prefer adding columns over renaming or dropping them.
 
 ## Adding a binding or variable
 
-Add it to `cloudflare.config.ts`, then run `npm run types`. For a secret, use `bindings.secret()` and add a placeholder to `.dev.vars.example`.
+Add it to `cloudflare.config.ts`, then run `pnpm run types`. For a secret, use `bindings.secret()` and add a placeholder to `.dev.vars.example`.
 
 ## Before every commit
 
 ```bash
-npm run check && npm run build
+pnpm run check && pnpm run build
 ```
 
 Then click through: home, play a song, change page while it plays, download.
