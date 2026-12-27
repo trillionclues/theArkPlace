@@ -1,0 +1,17 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import Player from '../components/Player.astro';
+const { title = 'The Ark Place' } = Astro.props;
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <ClientRouter />
+  </head>
+  <body>
+    <slot />
+    <Player />
+  </body>
+</html>

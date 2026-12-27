@@ -1,0 +1,35 @@
+{
+  "name": "ark-place",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "cf build",
+    "preview": "astro preview",
+    "types": "cf workers types",
+    "check": "cf workers types && astro check",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "cf d1 migrations apply 3f6b2c1a-8d4e-4b7a-9c21-5e0f1a2b3c4d --local",
+    "db:seed": "cf d1 raw 3f6b2c1a-8d4e-4b7a-9c21-5e0f1a2b3c4d --local --sql \"$(cat seed.sql)\"",
+    "deploy": "cf deploy"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/react": "^7.1.11",
+    "astro": "^7.5.3",
+    "aws4fetch": "^1.0.20",
+    "drizzle-orm": "^0.45.4",
+    "jose": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "cf": "^1.4.0",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^6.0.3"
+  }
+}

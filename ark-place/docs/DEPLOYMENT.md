@@ -70,7 +70,7 @@ In `cloudflare.config.ts`:
 ### 7. Deploy
 
 ```bash
-npm run check
+pnpm run check
 npx cf deploy --dry-run --secrets-file .env.production
 npx cf deploy --secrets-file .env.production
 ```
