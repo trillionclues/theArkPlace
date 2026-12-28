@@ -1,6 +1,6 @@
 # Deployment
 
-Replace `yourdomain.com` and `DB_ID` throughout.
+Replace `thearkplace.music` and `DB_ID` throughout.
 
 ## Before you start
 
@@ -29,12 +29,12 @@ Without `--local`, this changes the live database. Do not run the seed there.
 
 ### 3. Media domain
 
-In the dashboard: R2 → `ark-media` → Settings → Custom domains → add `media.yourdomain.com`.
+In the dashboard: R2 → `ark-media` → Settings → Custom domains → add `media.thearkplace.music`.
 
 Allow browser uploads from your site:
 
 ```bash
-npx cf r2 buckets cors replace ark-media --rules '[{"allowed":{"origins":["https://yourdomain.com"],"methods":["PUT"],"headers":["content-type"]}}]'
+npx cf r2 buckets cors replace ark-media --rules '[{"allowed":{"origins":["https://thearkplace.music"],"methods":["PUT"],"headers":["content-type"]}}]'
 ```
 
 If you test uploads from the `workers.dev` address, add it to `origins` too.
@@ -53,7 +53,7 @@ R2_SECRET_ACCESS_KEY=...
 
 Zero Trust → Access → Applications → add a self-hosted application:
 
-- Destinations: `yourdomain.com/admin` and `yourdomain.com/api/admin`
+- Destinations: `thearkplace.music/admin` and `thearkplace.music/api/admin`
 - Policy: allow only your email and the client's
 
 Note the application's **Audience (AUD) tag** and your team address.
@@ -62,7 +62,7 @@ Note the application's **Audience (AUD) tag** and your team address.
 
 In `cloudflare.config.ts`:
 
-- `MEDIA_URL`: `https://media.yourdomain.com` (local development ignores it and uses `/media`)
+- `MEDIA_URL`: `https://media.thearkplace.music` (local development ignores it and uses `/media`)
 - `ACCESS_TEAM_DOMAIN`: `https://YOUR-TEAM.cloudflareaccess.com` (no trailing slash)
 - `ACCESS_AUD`: the AUD tag
 - Uncomment `domains`

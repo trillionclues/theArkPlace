@@ -1,0 +1,251 @@
+---
+import { desc, eq } from "drizzle-orm";
+import Button from "./Button.astro";
+import { artists, releases } from "../db/schema";
+import { db } from "../lib/db";
+import { downloadHref, formatCount } from "../lib/format";
+import { mediaUrl } from "../lib/media";
+
+const weeklyCharts = await db()
+  .select({
+    title: releases.title,
+    slug: releases.slug,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    durationSeconds: releases.durationSeconds,
+    plays: releases.plays,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(eq(releases.status, "published"))
+  .orderBy(desc(releases.plays))
+  .limit(4);
+---
+
+<footer class="w-full bg-ink pt-12 pb-28 text-cream">
+  <div class="mx-auto grid max-w-[1280px] grid-cols-1 items-start gap-12 px-4 md:grid-cols-12 md:px-8">
+    <div class="flex flex-col gap-5 md:col-span-7">
+      <div class="flex items-center justify-between border-b border-dark-line pb-3">
+        <h2 class="font-serif text-[26px] leading-[32px] font-normal text-butter">
+          Weekly Worship Charts
+        </h2>
+        <span class="text-[11px] font-bold tracking-[0.08em] uppercase text-cream/70">
+          Top Streams
+        </span>
+      </div>
+
+      <ol class="flex flex-col divide-y divide-dark-line">
+        {weeklyCharts.map((item, idx) => {
+          const rank = String(idx + 1).padStart(2, "0");
+          return (
+            <li class="flex items-center gap-4 py-3.5">
+              <span
+                class:list={[
+                  "w-6 shrink-0 text-[14px] font-bold tabular-nums",
+                  idx === 0 ? "text-peach" : "text-cream/65",
+                ]}
+              >
+                {rank}
+              </span>
+
+              <div class="min-w-0 flex-1">
+                <a
+                  href={`/coming-soon?release=${item.slug}`}
+                  class="block truncate text-[15px] font-bold text-butter no-underline hover:text-peach"
+                >
+                  {item.title}
+                </a>
+                <p class="truncate text-[13px] text-cream/75">
+                  {item.artistName} &middot; {formatCount(item.plays)}
+                </p>
+              </div>
+
+              {item.audioKey && (
+                <Button
+                  variant="hero-outline"
+                  size="icon"
+                  aria-label={`Play ${item.title}`}
+                  data-play={mediaUrl(item.audioKey)}
+                  data-title={item.title}
+                  data-artist={item.artistName}
+                  data-cover={item.coverKey ? mediaUrl(item.coverKey) : ""}
+                  data-duration={item.durationSeconds ?? ""}
+                  data-download={downloadHref(item.slug, item.audioKey)}
+                  class="text-peach hover:bg-peach hover:text-ink"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 2.5v11l9-5.5-9-5.5z" />
+                  </svg>
+                </Button>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+
+    <div id="footer-social" class="flex flex-col gap-5 md:col-span-5">
+      <div class="flex flex-col gap-1 border-b border-dark-line pb-3">
+        <h2 class="font-serif text-[26px] leading-[32px] font-normal text-butter">
+          Follow The Ark Place
+        </h2>
+        <p class="text-[13px] text-cream/75">
+          Official social channels for live worship premieres and devotionals.
+        </p>
+      </div>
+
+      <div
+        class="flex flex-wrap items-center gap-3"
+        aria-label="Official social media"
+      >
+        <a
+          href="https://www.youtube.com/@thearkplace"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="YouTube (@thearkplace)"
+          title="YouTube (@thearkplace)"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dark-line text-cream no-underline transition-colors hover:border-peach hover:text-peach"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="14" rx="3" />
+            <path
+              d="M10 9.5l5 2.5-5 2.5v-5z"
+              fill="currentColor"
+              stroke="none"
+            />
+          </svg>
+        </a>
+
+        <a
+          href="https://www.instagram.com/thearkplace"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Instagram (@thearkplace)"
+          title="Instagram (@thearkplace)"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dark-line text-cream no-underline transition-colors hover:border-peach hover:text-peach"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <rect x="4" y="4" width="16" height="16" rx="4" />
+            <circle cx="12" cy="12" r="3.5" />
+            <circle cx="17" cy="7" r="1" fill="currentColor" stroke="none" />
+          </svg>
+        </a>
+
+        <a
+          href="https://www.tiktok.com/@the.ark.place"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="TikTok (@the.ark.place)"
+          title="TikTok (@the.ark.place)"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dark-line text-cream no-underline transition-colors hover:border-peach hover:text-peach"
+        >
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.81a8.24 8.24 0 0 0 4.76 1.51v-3.4a4.85 4.85 0 0 1-1-.23z" />
+          </svg>
+        </a>
+
+        <a
+          href="https://x.com/thearkplace"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="X (@thearkplace)"
+          title="X (@thearkplace)"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dark-line text-cream no-underline transition-colors hover:border-peach hover:text-peach"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+        </a>
+
+        <a
+          href="https://wa.me/2349132184884"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="WhatsApp (09132184884)"
+          title="WhatsApp (09132184884)"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dark-line text-cream no-underline transition-colors hover:border-peach hover:text-peach"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <path
+              d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.5-5.3A8.5 8.5 0 1 1 21 11.5z"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M9.5 9.5c.3 1.7 1.7 3.2 3.5 3.6l1.2-1.1 1.8.8v1.5a1.5 1.5 0 0 1-1.6 1.5c-4-.3-7.2-3.5-7.5-7.5A1.5 1.5 0 0 1 8.4 6.7h1.5l.8 1.8-1.2 1z"
+              fill="currentColor"
+              stroke="none"
+            />
+          </svg>
+        </a>
+
+        <a
+          href="mailto:thearkplace@gmail.com"
+          aria-label="Email (thearkplace@gmail.com)"
+          title="Email (thearkplace@gmail.com)"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-dark-line text-cream no-underline transition-colors hover:border-peach hover:text-peach"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M3 7l9 6 9-6" />
+          </svg>
+        </a>
+      </div>
+
+      <div class="flex items-center justify-between border-t border-dark-line pt-4 text-[11px] text-cream/65">
+        <span>&copy; 2027 The Ark Place</span>
+        <!-- <span>Gospel Media</span> -->
+      </div>
+    </div>
+  </div>
+</footer>

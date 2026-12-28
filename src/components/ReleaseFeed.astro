@@ -1,0 +1,231 @@
+---
+import Button from './Button.astro';
+import {
+  downloadHref,
+  filterCategory,
+  formatCount,
+  formatDate,
+  formatDuration,
+  isMockAudio,
+  typeBadge,
+} from '../lib/format';
+import { mediaUrl } from '../lib/media';
+
+export interface FeedRelease {
+  title: string;
+  slug: string;
+  type: string;
+  audioKey: string | null;
+  coverKey: string | null;
+  credits: string | null;
+  durationSeconds: number | null;
+  publishedAt: Date | null;
+  downloads: number;
+  artistName: string;
+}
+
+interface Props {
+  releases: FeedRelease[];
+}
+
+const { releases } = Astro.props;
+
+const filters = [
+  { id: 'all', label: 'All' },
+  { id: 'audio', label: 'Audio MP3' },
+  { id: 'video', label: 'Videos' },
+  { id: 'mixtape', label: 'Mixtapes' },
+];
+---
+
+<section id="fresh-feed" aria-label="Fresh Music, Videos and Mixtapes" class="flex flex-col gap-4">
+  <div class="flex flex-col gap-3 border-b border-line pb-4">
+    <div>
+      <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+        Latest Uploads
+      </p>
+      <h2 class="mt-1 font-serif text-[28px] leading-[34px] font-normal text-ink md:text-[36px] md:leading-[42px]">
+        Fresh Music, Videos &amp; Mixtapes
+      </h2>
+    </div>
+
+    <div
+      class="flex items-center gap-2 overflow-x-auto pb-1"
+      role="group"
+      aria-label="Filter latest uploads"
+    >
+      {filters.map((filter, idx) => (
+        <button
+          type="button"
+          data-filter={filter.id}
+          aria-pressed={idx === 0 ? 'true' : 'false'}
+          class:list={[
+            'inline-flex h-[30px] shrink-0 cursor-pointer items-center rounded-full px-3.5 text-[12px] font-bold transition-colors',
+            idx === 0
+              ? 'bg-brown text-white'
+              : 'border border-line bg-transparent text-ink hover:bg-tint',
+          ]}
+        >
+          {filter.label}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <ul id="latest-list" class="flex flex-col divide-y divide-line">
+    {releases.map((item) => {
+      const category = filterCategory(item.type);
+      const duration = formatDuration(item.durationSeconds);
+      const isVideo = item.type === 'video';
+
+      return (
+        <li
+          data-release-item
+          data-category={category}
+          class="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:gap-4"
+        >
+          <div class="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+            <a href={`/coming-soon?release=${item.slug}`} class="shrink-0">
+              {item.coverKey ? (
+                <img
+                  src={mediaUrl(item.coverKey)}
+                  alt=""
+                  width="80"
+                  height="80"
+                  class="h-16 w-16 rounded-sm bg-tint object-cover sm:h-20 sm:w-20"
+                />
+              ) : (
+                <div class="h-16 w-16 rounded-sm bg-tint sm:h-20 sm:w-20" aria-hidden="true"></div>
+              )}
+            </a>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span
+                  class:list={[
+                    'rounded-sm px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase',
+                    isVideo ? 'bg-teal text-white' : 'bg-tint text-brown',
+                  ]}
+                >
+                  {typeBadge(item.type)}
+                </span>
+                <span class="text-[11px] text-muted tabular-nums">
+                  {item.publishedAt && formatDate(item.publishedAt)}
+                  {duration && <span> &middot; {duration}</span>}
+                  <span> &middot; {formatCount(item.downloads)} {isVideo ? 'Views' : 'Downloads'}</span>
+                </span>
+              </div>
+
+              <h3 class="mt-1 font-serif text-[20px] leading-[26px] font-normal text-ink">
+                <a href={`/coming-soon?release=${item.slug}`} class="text-ink no-underline hover:text-brown">
+                  {item.artistName} &mdash; {item.title}
+                </a>
+              </h3>
+
+              {item.credits && (
+                <p class="mt-0.5 line-clamp-2 text-[13px] leading-[19px] text-body">
+                  {item.credits}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-2">
+            {isVideo ? (
+              <>
+                <Button href={`/coming-soon?watch=${item.slug}`} variant="primary" size="sm">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="3" y="5" width="18" height="14" rx="3" />
+                    <path d="M10 9.5l5 2.5-5 2.5v-5z" fill="currentColor" stroke="none" />
+                  </svg>
+                  <span>Watch</span>
+                </Button>
+                <Button
+                  href={item.audioKey ? downloadHref(item.slug, item.audioKey) : '/mock/sample.mp3'}
+                  download={`${item.slug}.mp4`}
+                  data-astro-reload
+                  variant="outline"
+                  size="sm"
+                >
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span>MP4</span>
+                </Button>
+              </>
+            ) : (
+              <>
+                {item.audioKey && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    data-play={mediaUrl(item.audioKey)}
+                    data-title={item.title}
+                    data-artist={item.artistName}
+                    data-cover={item.coverKey ? mediaUrl(item.coverKey) : ''}
+                    data-duration={item.durationSeconds ?? ''}
+                    data-download={downloadHref(item.slug, item.audioKey)}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                      <path d="M4 2.5v11l9-5.5-9-5.5z" />
+                    </svg>
+                    <span>Stream</span>
+                  </Button>
+                )}
+                {item.audioKey && (
+                  <Button
+                    href={downloadHref(item.slug, item.audioKey)}
+                    download={isMockAudio(item.audioKey) ? `${item.slug}.mp3` : undefined}
+                    data-astro-reload
+                    variant="outline"
+                    size="sm"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>MP3</span>
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+</section>
+
+<script>
+  const setupFilters = () => {
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-release-item]'));
+    if (!buttons.length || !items.length) return;
+
+    const applyFilter = (selected: string) => {
+      for (const btn of buttons) {
+        const active = btn.dataset.filter === selected;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.classList.toggle('bg-brown', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border', !active);
+        btn.classList.toggle('border-line', !active);
+        btn.classList.toggle('bg-transparent', !active);
+        btn.classList.toggle('text-ink', !active);
+      }
+
+      for (const item of items) {
+        const match = selected === 'all' || item.dataset.category === selected;
+        item.classList.toggle('hidden', !match);
+        item.classList.toggle('flex', match);
+      }
+    };
+
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        applyFilter(btn.dataset.filter ?? 'all');
+      });
+    }
+  };
+
+  document.addEventListener('astro:page-load', setupFilters);
+</script>

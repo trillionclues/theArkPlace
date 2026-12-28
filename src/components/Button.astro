@@ -1,0 +1,66 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Variant = 'primary' | 'hero-primary' | 'hero-outline' | 'outline' | 'tint';
+type Size = 'sm' | 'md' | 'icon';
+
+interface Props extends HTMLAttributes<'button'> {
+  href?: string;
+  target?: string;
+  rel?: string;
+  variant?: Variant;
+  size?: Size;
+  download?: string | boolean;
+  'data-astro-reload'?: boolean;
+  'data-play'?: string;
+  'data-title'?: string;
+  'data-artist'?: string;
+  'data-cover'?: string;
+  'data-duration'?: string | number;
+  'data-download'?: string;
+}
+
+const {
+  href,
+  variant = 'primary',
+  size = 'sm',
+  class: className,
+  type = 'button',
+  ...rest
+} = Astro.props;
+
+const variantClasses: Record<Variant, string> = {
+  primary: 'bg-brown text-white hover:opacity-90',
+  'hero-primary': 'bg-peach text-ink hover:opacity-90',
+  'hero-outline': 'border border-cream/40 bg-ink/75 text-cream hover:bg-cream/10',
+  outline: 'border border-line bg-transparent text-ink hover:bg-tint',
+  tint: 'bg-tint text-ink hover:opacity-90',
+};
+
+const sizeClasses: Record<Size, string> = {
+  sm: 'h-9 px-4 text-[13px] gap-1.5',
+  md: 'h-10 px-5 text-[14px] gap-2 md:h-11 md:px-6',
+  icon: 'h-8 w-8 p-0',
+};
+
+const baseClasses =
+  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full font-bold no-underline transition-colors';
+---
+
+{href ? (
+  <a
+    href={href}
+    class:list={[baseClasses, variantClasses[variant], sizeClasses[size], className]}
+    {...(rest as HTMLAttributes<'a'>)}
+  >
+    <slot />
+  </a>
+) : (
+  <button
+    type={type}
+    class:list={[baseClasses, variantClasses[variant], sizeClasses[size], className]}
+    {...rest}
+  >
+    <slot />
+  </button>
+)}
