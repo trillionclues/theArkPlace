@@ -16,6 +16,7 @@ export interface AdminRelease {
   coverKey: string | null;
   videoKey: string | null;
   youtubeId: string | null;
+  description: string | null;
   lyrics: string | null;
   credits: string | null;
   durationSeconds: number | null;

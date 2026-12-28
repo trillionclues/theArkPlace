@@ -12,6 +12,12 @@ export const formatCount = (count: number): string => {
   return String(count);
 };
 
+export const formatBytes = (bytes: number | null): string | null => {
+  if (!bytes || bytes <= 0) return null;
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+};
+
 export const formatDate = (date: Date | null): string => {
   if (!date) return '';
   return new Intl.DateTimeFormat('en-US', {

@@ -1,0 +1,516 @@
+---
+import { and, desc, eq, ne } from 'drizzle-orm';
+import Button from '../../components/Button.astro';
+import Base from '../../layouts/Base.astro';
+import { artists, releases } from '../../db/schema';
+import { db } from '../../lib/db';
+import {
+  downloadHref,
+  formatBytes,
+  formatCount,
+  formatDate,
+  formatDuration,
+  isMockAudio,
+  typeLabel,
+} from '../../lib/format';
+import { mediaUrl } from '../../lib/media';
+
+const { slug } = Astro.params;
+const database = db();
+
+const [release] = await database
+  .select({
+    id: releases.id,
+    title: releases.title,
+    slug: releases.slug,
+    type: releases.type,
+    style: releases.style,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    videoKey: releases.videoKey,
+    youtubeId: releases.youtubeId,
+    description: releases.description,
+    lyrics: releases.lyrics,
+    credits: releases.credits,
+    durationSeconds: releases.durationSeconds,
+    sizeBytes: releases.sizeBytes,
+    videoSizeBytes: releases.videoSizeBytes,
+    publishedAt: releases.publishedAt,
+    downloads: releases.downloads,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(and(eq(releases.slug, slug ?? ''), eq(releases.status, 'published')))
+  .limit(1);
+
+if (!release) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+const related = await database
+  .select({
+    title: releases.title,
+    slug: releases.slug,
+    type: releases.type,
+    coverKey: releases.coverKey,
+    durationSeconds: releases.durationSeconds,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(and(eq(releases.status, 'published'), ne(releases.id, release.id)))
+  .orderBy(desc(releases.publishedAt))
+  .limit(3);
+
+const hasVideo = Boolean(release.youtubeId);
+const hasAudio = Boolean(release.audioKey);
+const hasBoth = hasVideo && hasAudio;
+const initialTab =
+  hasBoth && Astro.url.searchParams.get('tab') === 'audio'
+    ? 'audio'
+    : hasVideo
+      ? 'video'
+      : 'audio';
+
+const durationText = formatDuration(release.durationSeconds);
+const mp3SizeText = formatBytes(release.sizeBytes);
+const mp4SizeText = formatBytes(release.videoSizeBytes);
+const coverUrl = release.coverKey ? mediaUrl(release.coverKey) : null;
+
+const creditLines = (release.credits ?? '')
+  .split('\n')
+  .map((line) => line.trim())
+  .filter(Boolean)
+  .map((line) => {
+    const colonIdx = line.indexOf(':');
+    if (colonIdx > 0 && colonIdx < 40) {
+      return {
+        kind: 'pair' as const,
+        role: line.slice(0, colonIdx).trim(),
+        name: line.slice(colonIdx + 1).trim(),
+      };
+    }
+    return { kind: 'plain' as const, text: line };
+  });
+
+const hasLyrics = Boolean(release.lyrics && release.lyrics.trim());
+const hasCredits = creditLines.length > 0;
+
+const pageTitle = `${release.title} — ${release.artistName} | The Ark Place`;
+const pageDescription =
+  release.description?.trim() ||
+  `Listen to ${release.title} by ${release.artistName} on The Ark Place.`;
+const whatsappHref = `https://wa.me/?text=${encodeURIComponent(
+  `${release.title} — ${release.artistName} ${Astro.url.href}`,
+)}`;
+---
+
+<Base
+  title={pageTitle}
+  description={pageDescription}
+  image={coverUrl ?? undefined}
+>
+  <article class="mx-auto max-w-[1280px] px-4 py-8 md:px-8 md:py-10">
+    {/* Breadcrumb */}
+    <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-[11px] font-bold tracking-[0.1em] uppercase text-muted">
+      <a href="/" class="text-muted no-underline hover:text-brown">Home</a>
+      <span aria-hidden="true">/</span>
+      <span>{typeLabel(release.type)}</span>
+      <span aria-hidden="true">/</span>
+      <span class="truncate text-ink">{release.title}</span>
+    </nav>
+
+    {/* Top 2-Column Media & Release Info */}
+    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
+      {/* Left Media Column (7 cols) */}
+      <div class="flex min-w-0 flex-col gap-3 lg:col-span-7">
+        {hasBoth && (
+          <div class="flex items-center gap-6 border-b border-line" role="tablist" aria-label="Media format">
+            <button
+              type="button"
+              role="tab"
+              data-media-tab="video"
+              aria-selected={initialTab === 'video' ? 'true' : 'false'}
+              class:list={[
+                'inline-flex h-10 cursor-pointer items-center gap-2 bg-transparent text-[13px] font-bold transition-colors',
+                initialTab === 'video'
+                  ? 'border-b-2 border-brown text-ink'
+                  : 'text-muted hover:text-ink',
+              ]}
+            >
+              <span>Video Session</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              data-media-tab="audio"
+              aria-selected={initialTab === 'audio' ? 'true' : 'false'}
+              class:list={[
+                'inline-flex h-10 cursor-pointer items-center gap-2 bg-transparent text-[13px] font-bold transition-colors',
+                initialTab === 'audio'
+                  ? 'border-b-2 border-brown text-ink'
+                  : 'text-muted hover:text-ink',
+              ]}
+            >
+              <span>Audio Stream</span>
+            </button>
+          </div>
+        )}
+
+        {/* Video Panel */}
+        {hasVideo && (
+          <div
+            data-media-panel="video"
+            class:list={[
+              'relative aspect-video w-full overflow-hidden rounded-md bg-ink',
+              initialTab !== 'video' && 'hidden',
+            ]}
+          >
+            {coverUrl && (
+              <img
+                src={coverUrl}
+                alt=""
+                class="h-full w-full object-cover opacity-80"
+              />
+            )}
+            <div class="absolute inset-0 bg-ink/30" aria-hidden="true"></div>
+            <button
+              type="button"
+              data-youtube-trigger={release.youtubeId}
+              data-video-title={release.title}
+              aria-label={`Play ${release.title} video`}
+              class="absolute inset-0 m-auto flex h-16 w-16 cursor-pointer items-center justify-center rounded-full bg-peach text-ink transition-transform hover:scale-105"
+            >
+              <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4 2.5v11l9-5.5-9-5.5z" />
+              </svg>
+            </button>
+          </div>
+        )}
+
+        {/* Audio Panel */}
+        {hasAudio && (
+          <div
+            data-media-panel="audio"
+            class:list={[
+              'relative aspect-video w-full overflow-hidden rounded-md bg-ink',
+              initialTab !== 'audio' && 'hidden',
+            ]}
+          >
+            {coverUrl && (
+              <img
+                src={coverUrl}
+                alt=""
+                class="h-full w-full object-cover opacity-75"
+              />
+            )}
+            <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent" aria-hidden="true"></div>
+            <div class="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 p-5">
+              <div class="min-w-0">
+                <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-peach">
+                  Audio Stream
+                </p>
+                <p class="truncate font-serif text-[22px] text-butter">
+                  {release.title}
+                </p>
+              </div>
+              <Button
+                variant="hero-primary"
+                size="md"
+                data-play={mediaUrl(release.audioKey!)}
+                data-title={release.title}
+                data-artist={release.artistName}
+                data-cover={coverUrl ?? ''}
+                data-duration={release.durationSeconds ?? ''}
+                data-download={downloadHref(release.slug, release.audioKey)}
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M4 2.5v11l9-5.5-9-5.5z" />
+                </svg>
+                <span>Stream Audio</span>
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Fallback Cover if neither video nor audio exists */}
+        {!hasVideo && !hasAudio && coverUrl && (
+          <div class="aspect-video w-full overflow-hidden rounded-md bg-tint">
+            <img src={coverUrl} alt="" class="h-full w-full object-cover" />
+          </div>
+        )}
+      </div>
+
+      {/* Right Details Column (5 cols) */}
+      <div class="flex min-w-0 flex-col gap-4 lg:col-span-5">
+        <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+          {release.style ? `${release.style} ` : ''}{typeLabel(release.type)}
+          {release.publishedAt && (
+            <span class="font-normal text-muted"> &middot; {formatDate(release.publishedAt)}</span>
+          )}
+        </p>
+
+        <h1 class="font-serif text-[32px] leading-[38px] font-normal text-ink md:text-[42px] md:leading-[48px]">
+          {release.title}
+        </h1>
+
+        <p class="text-[15px] font-bold text-ink">
+          {release.artistName}
+        </p>
+
+        {release.description && (
+          <p class="text-[14px] leading-[21px] text-body md:text-[15px] md:leading-[23px]">
+            {release.description}
+          </p>
+        )}
+
+        {/* Stats Row */}
+        <div class="grid grid-cols-3 gap-4 border-y border-line py-4">
+          {durationText && (
+            <div>
+              <p class="text-[10px] font-bold tracking-[0.1em] uppercase text-muted">Duration</p>
+              <p class="mt-1 text-[15px] font-bold text-ink tabular-nums">{durationText}</p>
+            </div>
+          )}
+          <div>
+            <p class="text-[10px] font-bold tracking-[0.1em] uppercase text-muted">Downloads</p>
+            <p class="mt-1 text-[15px] font-bold text-ink tabular-nums">{formatCount(release.downloads)}</p>
+          </div>
+          {mp3SizeText ? (
+            <div>
+              <p class="text-[10px] font-bold tracking-[0.1em] uppercase text-muted">MP3 Size</p>
+              <p class="mt-1 text-[15px] font-bold text-ink tabular-nums">{mp3SizeText}</p>
+            </div>
+          ) : mp4SizeText ? (
+            <div>
+              <p class="text-[10px] font-bold tracking-[0.1em] uppercase text-muted">MP4 Size</p>
+              <p class="mt-1 text-[15px] font-bold text-ink tabular-nums">{mp4SizeText}</p>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Action Buttons */}
+        <div class="flex flex-col gap-2.5">
+          {release.audioKey && (
+            <Button
+              href={downloadHref(release.slug, release.audioKey)}
+              download={isMockAudio(release.audioKey) ? `${release.slug}.mp3` : undefined}
+              data-astro-reload
+              variant="primary"
+              size="md"
+              class="w-full"
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Download MP3{mp3SizeText ? ` (${mp3SizeText})` : ''}</span>
+            </Button>
+          )}
+
+          {release.videoKey && (
+            <Button
+              href={isMockAudio(release.videoKey) ? '/mock/sample.mp3' : `/api/download/${release.slug}?format=mp4`}
+              download={isMockAudio(release.videoKey) ? `${release.slug}.mp4` : undefined}
+              data-astro-reload
+              variant="outline"
+              size="md"
+              class="w-full"
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Download Video (MP4{mp4SizeText ? ` · ${mp4SizeText}` : ''})</span>
+            </Button>
+          )}
+        </div>
+
+        {/* Share Release */}
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <span class="text-[11px] font-bold tracking-[0.1em] uppercase text-muted">
+            Share Release
+          </span>
+          <div class="flex items-center gap-2">
+            <Button
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="outline"
+              size="sm"
+            >
+              WhatsApp
+            </Button>
+            <Button
+              id="copy-release-link"
+              variant="outline"
+              size="sm"
+              data-copy-url={Astro.url.href}
+            >
+              Copy Link
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* Lower 2-Column Lyrics & Credits (hidden if both empty) */}
+    {(hasLyrics || hasCredits) && (
+      <section
+        aria-label="Lyrics and Credits"
+        class="mt-12 grid grid-cols-1 gap-10 border-t border-line pt-10 md:grid-cols-2"
+      >
+        {hasLyrics && (
+          <div>
+            <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+              Full Lyrics
+            </p>
+            <h2 class="mt-1 font-serif text-[26px] leading-[32px] font-normal text-ink">
+              Lyrics
+            </h2>
+            <div class="mt-5 whitespace-pre-line text-[15px] leading-[25px] text-body">
+              {release.lyrics}
+            </div>
+          </div>
+        )}
+
+        {hasCredits && (
+          <div class:list={[hasLyrics && 'md:border-l md:border-line md:pl-10']}>
+            <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+              Release Notes
+            </p>
+            <h2 class="mt-1 font-serif text-[26px] leading-[32px] font-normal text-ink">
+              Credits &amp; Production
+            </h2>
+
+            <dl class="mt-5 flex flex-col divide-y divide-line">
+              {creditLines.map((entry) =>
+                entry.kind === 'pair' ? (
+                  <div class="flex items-baseline justify-between gap-4 py-3 text-[14px]">
+                    <dt class="text-muted">{entry.role}</dt>
+                    <dd class="text-right font-bold text-ink">{entry.name}</dd>
+                  </div>
+                ) : (
+                  <div class="py-3 text-[14px] leading-[21px] text-body">
+                    {entry.text}
+                  </div>
+                ),
+              )}
+            </dl>
+          </div>
+        )}
+      </section>
+    )}
+
+    {/* Related Releases */}
+    {related.length > 0 && (
+      <section aria-label="More Gospel Audio and Video" class="mt-12 border-t border-line pt-10">
+        <h2 class="font-serif text-[26px] leading-[32px] font-normal text-ink">
+          More Gospel Audio &amp; Video
+        </h2>
+
+        <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {related.map((item) => {
+            const relDur = formatDuration(item.durationSeconds);
+            return (
+              <a
+                href={`/releases/${item.slug}`}
+                class="flex items-center gap-4 text-ink no-underline hover:text-brown"
+              >
+                {item.coverKey ? (
+                  <img
+                    src={mediaUrl(item.coverKey)}
+                    alt=""
+                    width="64"
+                    height="64"
+                    class="h-16 w-16 shrink-0 rounded-sm bg-tint object-cover"
+                  />
+                ) : (
+                  <div class="h-16 w-16 shrink-0 rounded-sm bg-tint" aria-hidden="true"></div>
+                )}
+
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold tracking-wider uppercase text-brown">
+                    {typeLabel(item.type)}
+                    {relDur && <span class="font-normal text-muted"> &middot; {relDur}</span>}
+                  </p>
+                  <p class="mt-0.5 truncate font-serif text-[18px] leading-[24px] text-ink">
+                    {item.title}
+                  </p>
+                  <p class="truncate text-[13px] text-muted">
+                    {item.artistName}
+                  </p>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+  </article>
+</Base>
+
+<script>
+  const setupReleasePage = () => {
+    const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-media-tab]'));
+    const panels = Array.from(document.querySelectorAll<HTMLElement>('[data-media-panel]'));
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.mediaTab;
+        for (const t of tabs) {
+          const active = t.dataset.mediaTab === target;
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+          t.classList.toggle('border-b-2', active);
+          t.classList.toggle('border-brown', active);
+          t.classList.toggle('text-ink', active);
+          t.classList.toggle('text-muted', !active);
+        }
+        for (const p of panels) {
+          p.classList.toggle('hidden', p.dataset.mediaPanel !== target);
+        }
+      });
+    }
+
+    const ytTrigger = document.querySelector<HTMLButtonElement>('[data-youtube-trigger]');
+    if (ytTrigger) {
+      ytTrigger.addEventListener('click', () => {
+        const videoId = ytTrigger.dataset.youtubeTrigger;
+        const container = ytTrigger.parentElement;
+        if (!videoId || !container) return;
+
+        // Pause persistent audio player when video playback starts.
+        const playerAudio = document.getElementById('player-audio') as HTMLAudioElement | null;
+        if (playerAudio && !playerAudio.paused) {
+          playerAudio.pause();
+        }
+
+        const iframe = document.createElement('iframe');
+        iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0`;
+        iframe.title = ytTrigger.dataset.videoTitle ?? 'YouTube video player';
+        iframe.allow =
+          'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        iframe.allowFullscreen = true;
+        iframe.className = 'h-full w-full border-0';
+        container.replaceChildren(iframe);
+      });
+    }
+
+    const copyBtn = document.getElementById('copy-release-link');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        const url = copyBtn.getAttribute('data-copy-url') || window.location.href;
+        try {
+          await navigator.clipboard.writeText(url);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy Link';
+          }, 2000);
+        } catch {
+          copyBtn.textContent = 'Copy failed';
+        }
+      });
+    }
+  };
+
+  document.addEventListener('astro:page-load', setupReleasePage);
+</script>

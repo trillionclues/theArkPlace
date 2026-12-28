@@ -19,6 +19,7 @@ export const releases = sqliteTable('releases', {
   coverKey: text('cover_key'),
   videoKey: text('video_key'),
   youtubeId: text('youtube_id'),
+  description: text('description'),
   lyrics: text('lyrics'),
   credits: text('credits'),
   durationSeconds: integer('duration_seconds'),

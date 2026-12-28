@@ -7,9 +7,25 @@ import '../styles/global.css';
 
 interface Props {
   title?: string;
+  description?: string;
+  image?: string;
 }
 
-const { title = 'The Ark Place' } = Astro.props;
+const DEFAULT_DESCRIPTION =
+  'Stream and download new gospel MP3s, live worship video sessions, praise mixtapes, and lyrics on The Ark Place.';
+
+const {
+  title = 'The Ark Place',
+  description = DEFAULT_DESCRIPTION,
+  image,
+} = Astro.props;
+
+const metaDescription = description?.trim() || DEFAULT_DESCRIPTION;
+const ogImagePath = image?.trim() || '/mock/hero-choir.jpg';
+const ogImageUrl = ogImagePath.startsWith('http')
+  ? ogImagePath
+  : new URL(ogImagePath, Astro.url.origin).href;
+const canonicalUrl = Astro.url.href;
 ---
 
 <html lang="en">
@@ -17,6 +33,14 @@ const { title = 'The Ark Place' } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    <meta name="description" content={metaDescription} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="The Ark Place" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

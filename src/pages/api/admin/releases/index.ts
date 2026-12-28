@@ -23,6 +23,7 @@ interface ReleasePayload {
   coverKey?: string | null;
   videoKey?: string | null;
   youtubeUrl?: string | null;
+  description?: string | null;
   credits?: string | null;
   lyrics?: string | null;
   durationSeconds?: number | null;
@@ -45,6 +46,7 @@ export const GET: APIRoute = async () => {
       coverKey: releases.coverKey,
       videoKey: releases.videoKey,
       youtubeId: releases.youtubeId,
+      description: releases.description,
       lyrics: releases.lyrics,
       credits: releases.credits,
       durationSeconds: releases.durationSeconds,
@@ -80,6 +82,7 @@ export const POST: APIRoute = async ({ request, url }) => {
   const status = (body.status ?? 'draft') as ReleaseStatus;
   const featured = Boolean(body.featured);
   const style = body.style?.trim() || null;
+  const description = body.description?.trim() || null;
   const credits = body.credits?.trim() || null;
   const lyrics = body.lyrics?.trim() || null;
   const audioKey = body.audioKey?.trim() || null;
@@ -192,6 +195,7 @@ export const POST: APIRoute = async ({ request, url }) => {
       coverKey,
       videoKey,
       youtubeId,
+      description,
       lyrics,
       credits,
       durationSeconds,

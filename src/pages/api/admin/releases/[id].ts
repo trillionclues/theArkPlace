@@ -24,6 +24,7 @@ interface UpdatePayload {
   coverKey?: string | null;
   videoKey?: string | null;
   youtubeUrl?: string | null;
+  description?: string | null;
   credits?: string | null;
   lyrics?: string | null;
   durationSeconds?: number | null;
@@ -59,6 +60,7 @@ export const PUT: APIRoute = async ({ params, request, url }) => {
   const status = (body.status ?? existing.status) as ReleaseStatus;
   const featured = body.featured !== undefined ? Boolean(body.featured) : existing.featured;
   const style = body.style !== undefined ? body.style?.trim() || null : existing.style;
+  const description = body.description !== undefined ? body.description?.trim() || null : existing.description;
   const credits = body.credits !== undefined ? body.credits?.trim() || null : existing.credits;
   const lyrics = body.lyrics !== undefined ? body.lyrics?.trim() || null : existing.lyrics;
   const audioKey = body.audioKey !== undefined ? body.audioKey?.trim() || null : existing.audioKey;
@@ -179,6 +181,7 @@ export const PUT: APIRoute = async ({ params, request, url }) => {
       coverKey,
       videoKey,
       youtubeId,
+      description,
       lyrics,
       credits,
       durationSeconds,

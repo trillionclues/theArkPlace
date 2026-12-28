@@ -40,6 +40,7 @@ export default function ReleaseDrawer({
   const [sizeBytes, setSizeBytes] = useState<number | null>(null);
   const [videoSizeBytes, setVideoSizeBytes] = useState<number | null>(null);
   const [youtubeUrl, setYoutubeUrl] = useState<string>('');
+  const [description, setDescription] = useState<string>('');
   const [credits, setCredits] = useState<string>('');
   const [lyrics, setLyrics] = useState<string>('');
   const [featured, setFeatured] = useState<boolean>(false);
@@ -73,6 +74,7 @@ export default function ReleaseDrawer({
           ? `https://www.youtube.com/watch?v=${editingRelease.youtubeId}`
           : '',
       );
+      setDescription(editingRelease.description ?? '');
       setCredits(editingRelease.credits ?? '');
       setLyrics(editingRelease.lyrics ?? '');
       setFeatured(Boolean(editingRelease.featured));
@@ -89,6 +91,7 @@ export default function ReleaseDrawer({
       setSizeBytes(null);
       setVideoSizeBytes(null);
       setYoutubeUrl('');
+      setDescription('');
       setCredits('');
       setLyrics('');
       setFeatured(false);
@@ -261,6 +264,7 @@ export default function ReleaseDrawer({
         coverKey,
         videoKey: type === 'video' ? videoKey : null,
         youtubeUrl: youtubeUrl.trim() || null,
+        description: description.trim() || null,
         credits: credits.trim() || null,
         lyrics: lyrics.trim() || null,
         durationSeconds,
@@ -562,12 +566,26 @@ export default function ReleaseDrawer({
             }}
           />
 
-          <TextInput
+          <TextAreaInput
+            id="release-description"
+            label="Description"
+            rows={2}
+            value={description}
+            hint={<span className="text-[11px] text-muted">Optional</span>}
+            placeholder="Short summary shown on the homepage and release page..."
+            onInput={(val) => {
+              setDescription(val);
+              setIsDirty(true);
+            }}
+          />
+
+          <TextAreaInput
             id="release-credits"
             label="Credits"
+            rows={3}
             value={credits}
             hint={<span className="text-[11px] text-muted">Optional</span>}
-            placeholder="Produced by ... · Recorded at ..."
+            placeholder={"Lead Vocal: ...\nProduced By: ...\nRecorded At: ..."}
             onInput={(val) => {
               setCredits(val);
               setIsDirty(true);
