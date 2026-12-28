@@ -1,0 +1,79 @@
+---
+import Button from './Button.astro';
+import { downloadHref, formatCount } from '../lib/format';
+import { mediaUrl } from '../lib/media';
+
+export interface ChartRelease {
+  title: string;
+  slug: string;
+  audioKey: string | null;
+  coverKey: string | null;
+  durationSeconds: number | null;
+  downloads: number;
+  artistName: string;
+}
+
+interface Props {
+  items: ChartRelease[];
+}
+
+const { items } = Astro.props;
+---
+
+<section id="charts" aria-label="Top 5 Gospel Charts" class="flex flex-col gap-4">
+  <div class="flex items-center justify-between border-b border-line pb-2">
+    <h2 class="font-serif text-[26px] leading-[32px] font-normal text-ink">
+      Top 5 Gospel Charts
+    </h2>
+    <span class="text-[11px] font-bold tracking-[0.08em] uppercase text-brown">
+      By Downloads
+    </span>
+  </div>
+
+  <ol class="flex flex-col divide-y divide-line">
+    {items.map((item, index) => {
+      const rank = String(index + 1).padStart(2, '0');
+      return (
+        <li class="flex items-center gap-3 py-3">
+          <span class:list={[
+            'w-5 shrink-0 font-sans text-[14px] font-bold tabular-nums',
+            index === 0 ? 'text-brown' : 'text-muted',
+          ]}>
+            {rank}
+          </span>
+
+          <div class="min-w-0 flex-1">
+            <a
+              href={`/coming-soon?release=${item.slug}`}
+              class="block truncate text-[15px] font-bold text-ink no-underline hover:text-brown"
+            >
+              {item.title}
+            </a>
+            <p class="truncate text-[13px] text-body">
+              {item.artistName} &middot; {formatCount(item.downloads)}
+            </p>
+          </div>
+
+          {item.audioKey && (
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={`Play ${item.title}`}
+              data-play={mediaUrl(item.audioKey)}
+              data-title={item.title}
+              data-artist={item.artistName}
+              data-cover={item.coverKey ? mediaUrl(item.coverKey) : ''}
+              data-duration={item.durationSeconds ?? ''}
+              data-download={downloadHref(item.slug, item.audioKey)}
+              class="text-brown hover:bg-brown hover:text-white"
+            >
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4 2.5v11l9-5.5-9-5.5z" />
+              </svg>
+            </Button>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+</section>

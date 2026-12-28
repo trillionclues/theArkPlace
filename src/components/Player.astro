@@ -1,0 +1,214 @@
+<div
+  id="player"
+  transition:persist="player"
+  hidden
+  role="region"
+  aria-label="Audio player"
+  class="fixed inset-x-0 bottom-0 z-50 bg-ink text-cream"
+>
+  <div class="mx-auto flex max-w-[1360px] items-center gap-3 px-5 py-3 lg:gap-6 lg:px-14">
+    <div class="flex min-w-0 flex-1 items-center gap-3 lg:max-w-[280px] lg:flex-none">
+      <img
+        id="player-cover"
+        src=""
+        alt=""
+        width="44"
+        height="44"
+        class="h-11 w-11 shrink-0 bg-body object-cover"
+        hidden
+      />
+      <div class="min-w-0">
+        <p id="player-title" class="truncate text-[14px] font-bold text-butter"></p>
+        <p id="player-artist" class="truncate text-[13px] text-cream/75"></p>
+      </div>
+    </div>
+
+    <div class="flex flex-1 items-center justify-end gap-3 lg:justify-center lg:gap-4">
+      <button
+        id="player-toggle"
+        type="button"
+        aria-label="Play"
+        class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-peach text-ink transition-opacity hover:opacity-90"
+      >
+        <svg id="player-icon-play" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M4 2.5v11l9-5.5-9-5.5z" />
+        </svg>
+        <svg id="player-icon-pause" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" class="hidden">
+          <rect x="3.5" y="2.5" width="3" height="11" />
+          <rect x="9.5" y="2.5" width="3" height="11" />
+        </svg>
+      </button>
+
+      <div class="hidden min-w-0 flex-1 items-center gap-3 sm:flex">
+        <span id="player-current" class="w-10 text-right text-[13px] tabular-nums text-cream/80">
+          0:00
+        </span>
+        <input
+          id="player-seek"
+          type="range"
+          min="0"
+          max="100"
+          value="0"
+          step="0.1"
+          aria-label="Seek audio position"
+          class="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-body accent-peach"
+        />
+        <span id="player-duration" class="w-10 text-[13px] tabular-nums text-cream/80">
+          0:00
+        </span>
+      </div>
+    </div>
+
+    <a
+      id="player-download"
+      href="#"
+      data-astro-reload
+      class="hidden h-11 shrink-0 items-center gap-2 rounded-full bg-tint px-5 text-[14px] font-bold text-ink no-underline transition-opacity hover:opacity-90"
+    >
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <span>Download MP3</span>
+    </a>
+  </div>
+
+  <audio id="player-audio" preload="none"></audio>
+</div>
+
+<script>
+  const formatTime = (seconds: number): string => {
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const getPlayerElements = () => ({
+    bar: document.getElementById('player'),
+    audio: document.getElementById('player-audio') as HTMLAudioElement | null,
+    title: document.getElementById('player-title'),
+    artist: document.getElementById('player-artist'),
+    cover: document.getElementById('player-cover') as HTMLImageElement | null,
+    toggle: document.getElementById('player-toggle'),
+    iconPlay: document.getElementById('player-icon-play'),
+    iconPause: document.getElementById('player-icon-pause'),
+    seek: document.getElementById('player-seek') as HTMLInputElement | null,
+    current: document.getElementById('player-current'),
+    duration: document.getElementById('player-duration'),
+    download: document.getElementById('player-download') as HTMLAnchorElement | null,
+  });
+
+  const syncPlayState = () => {
+    const { audio, toggle, iconPlay, iconPause } = getPlayerElements();
+    if (!audio || !toggle || !iconPlay || !iconPause) return;
+    const playing = !audio.paused && !audio.ended;
+    toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    iconPlay.classList.toggle('hidden', playing);
+    iconPause.classList.toggle('hidden', !playing);
+  };
+
+  const bindPlayerEvents = () => {
+    const { audio, toggle, seek, current, duration } = getPlayerElements();
+    if (!audio || audio.dataset.bound === 'true') return;
+    audio.dataset.bound = 'true';
+
+    toggle?.addEventListener('click', () => {
+      if (!audio.src) return;
+      if (audio.paused) {
+        void audio.play();
+      } else {
+        audio.pause();
+      }
+    });
+
+    audio.addEventListener('play', syncPlayState);
+    audio.addEventListener('pause', syncPlayState);
+    audio.addEventListener('ended', syncPlayState);
+
+    audio.addEventListener('loadedmetadata', () => {
+      if (duration && Number.isFinite(audio.duration)) {
+        duration.textContent = formatTime(audio.duration);
+      }
+      if (seek && Number.isFinite(audio.duration) && audio.duration > 0) {
+        seek.max = String(audio.duration);
+      }
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      if (current) current.textContent = formatTime(audio.currentTime);
+      if (seek && Number.isFinite(audio.duration) && audio.duration > 0) {
+        seek.max = String(audio.duration);
+        seek.value = String(audio.currentTime);
+      }
+    });
+
+    seek?.addEventListener('input', () => {
+      const targetTime = Number(seek.value);
+      if (Number.isFinite(targetTime)) {
+        audio.currentTime = targetTime;
+      }
+    });
+  };
+
+  bindPlayerEvents();
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('[data-play]');
+    if (!button) return;
+
+    bindPlayerEvents();
+    const els = getPlayerElements();
+    if (!els.bar || !els.audio) return;
+
+    const src = button.dataset.play;
+    if (!src) return;
+
+    const sameTrack = els.audio.getAttribute('data-current-src') === src;
+    if (sameTrack) {
+      if (els.audio.paused) {
+        void els.audio.play();
+      } else {
+        els.audio.pause();
+      }
+      return;
+    }
+
+    els.audio.setAttribute('data-current-src', src);
+    els.audio.src = src;
+
+    if (els.title) els.title.textContent = button.dataset.title ?? '';
+    if (els.artist) els.artist.textContent = button.dataset.artist ?? '';
+
+    if (els.cover) {
+      const coverSrc = button.dataset.cover;
+      if (coverSrc) {
+        els.cover.src = coverSrc;
+        els.cover.hidden = false;
+      } else {
+        els.cover.hidden = true;
+      }
+    }
+
+    if (els.download) {
+      const downloadUrl = button.dataset.download;
+      if (downloadUrl) {
+        els.download.href = downloadUrl;
+        els.download.classList.remove('hidden');
+        els.download.classList.add('md:inline-flex');
+      } else {
+        els.download.classList.add('hidden');
+        els.download.classList.remove('md:inline-flex');
+      }
+    }
+
+    if (els.current) els.current.textContent = '0:00';
+    if (els.seek) els.seek.value = '0';
+    if (els.duration) {
+      const fallbackSeconds = Number(button.dataset.duration ?? '0');
+      els.duration.textContent = fallbackSeconds > 0 ? formatTime(fallbackSeconds) : '0:00';
+    }
+
+    els.bar.hidden = false;
+    void els.audio.play();
+  });
+</script>

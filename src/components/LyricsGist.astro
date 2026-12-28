@@ -1,0 +1,103 @@
+---
+import { formatDate } from '../lib/format';
+
+export interface LyricsPreview {
+  title: string;
+  slug: string;
+  lyrics: string | null;
+  artistName: string;
+}
+
+export interface GistPost {
+  title: string;
+  slug: string;
+  body: string;
+  publishedAt: Date | null;
+}
+
+interface Props {
+  featuredLyrics?: LyricsPreview;
+  gistPosts: GistPost[];
+}
+
+const { featuredLyrics, gistPosts } = Astro.props;
+
+const lyricsLines = featuredLyrics?.lyrics
+  ? featuredLyrics.lyrics.split('\n').filter(Boolean).slice(0, 4)
+  : [];
+---
+
+<section
+  id="gist-lyrics"
+  aria-label="Lyrics and Gospel Gist"
+  class="grid grid-cols-1 gap-8 border-t border-line pt-8 md:grid-cols-2"
+>
+  {featuredLyrics && (
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-line pb-2">
+        <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+          Featured Lyrics
+        </p>
+        <a
+          href="/coming-soon?section=lyrics-gist"
+          class="text-[12px] font-bold text-brown no-underline hover:underline"
+        >
+          All Lyrics
+        </a>
+      </div>
+
+      <h2 class="font-serif text-[26px] leading-[32px] font-normal text-ink">
+        {featuredLyrics.title} &mdash; {featuredLyrics.artistName}
+      </h2>
+
+      <blockquote class="flex flex-col gap-1 border-l-2 border-brown pl-4 text-[14px] leading-[21px] italic text-body">
+        {lyricsLines.map((line) => (
+          <p>{line}</p>
+        ))}
+      </blockquote>
+
+      <div class="pt-1">
+        <a
+          href={`/coming-soon?lyrics=${featuredLyrics.slug}`}
+          class="text-[12px] font-bold text-brown no-underline hover:underline"
+        >
+          Read Full Lyrics &amp; Chords &rarr;
+        </a>
+      </div>
+    </div>
+  )}
+
+  <div class="flex flex-col gap-3">
+    <div class="flex items-center justify-between border-b border-line pb-2">
+      <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+        Gospel Gist &amp; News
+      </p>
+      <a
+        href="/coming-soon?section=lyrics-gist"
+        class="text-[12px] font-bold text-brown no-underline hover:underline"
+      >
+        More Stories
+      </a>
+    </div>
+
+    <ul class="flex flex-col divide-y divide-line">
+      {gistPosts.map((post) => (
+        <li class="py-3 first:pt-0">
+          {post.publishedAt && (
+            <p class="text-[11px] text-muted uppercase tabular-nums">
+              {formatDate(post.publishedAt)}
+            </p>
+          )}
+          <h3 class="mt-1 font-serif text-[20px] leading-[26px] font-normal text-ink">
+            <a href={`/coming-soon?post=${post.slug}`} class="text-ink no-underline hover:text-brown">
+              {post.title}
+            </a>
+          </h3>
+          <p class="mt-1 line-clamp-2 text-[13px] leading-[19px] text-body">
+            {post.body}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

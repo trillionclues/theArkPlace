@@ -1,0 +1,22 @@
+---
+import Button from './Button.astro';
+---
+
+<section aria-label="Weekly Worship Digest" class="flex flex-col gap-3 rounded border border-line bg-digest p-5">
+  <div class="flex items-center gap-2 text-brown">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 6 9-6" />
+    </svg>
+    <span class="text-[11px] font-bold tracking-[0.12em] uppercase">Weekly Digest</span>
+  </div>
+  <h3 class="font-serif text-[20px] leading-[26px] font-normal text-ink">
+    Fresh Gospel Releases Every Friday
+  </h3>
+  <p class="text-[13px] leading-[19px] text-body">
+    Get new worship MP3s, live choir videos, and Sunday praise mixtapes delivered straight to your inbox.
+  </p>
+  <Button href="/coming-soon?section=digest" variant="primary" size="sm" class="w-full">
+    <span>Subscribe Free</span>
+  </Button>
+</section>

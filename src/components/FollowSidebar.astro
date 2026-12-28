@@ -1,0 +1,54 @@
+---
+import Button from './Button.astro';
+
+const socialChannels = [
+  { name: 'YouTube', detail: '@thearkplace', href: 'https://www.youtube.com/@thearkplace', external: true },
+  { name: 'Instagram', detail: '@thearkplace', href: 'https://www.instagram.com/thearkplace', external: true },
+  { name: 'TikTok', detail: '@the.ark.place', href: 'https://www.tiktok.com/@the.ark.place', external: true },
+  { name: 'X', detail: '@thearkplace', href: 'https://x.com/thearkplace', external: true },
+  { name: 'WhatsApp', detail: '09132184884', href: 'https://wa.me/2349132184884', external: true },
+  { name: 'Email', detail: 'thearkplace@gmail.com', href: 'mailto:thearkplace@gmail.com', external: false },
+];
+---
+
+<section aria-label="Follow The Ark Place" class="flex flex-col gap-3">
+  <h2 class="border-b border-line pb-2 font-serif text-[26px] leading-[32px] font-normal text-ink">
+    Follow The Ark Place
+  </h2>
+  <ul class="flex flex-col divide-y divide-line">
+    {socialChannels.map((channel) => (
+      <li>
+        <a
+          href={channel.href}
+          target={channel.external ? '_blank' : undefined}
+          rel={channel.external ? 'noopener noreferrer' : undefined}
+          class="flex items-center justify-between py-2.5 text-[14px] font-bold text-ink no-underline hover:text-brown"
+        >
+          <span>{channel.name}</span>
+          <span class="text-[11px] font-bold text-muted">{channel.detail}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <div class="flex flex-col gap-2 pt-2">
+    <Button
+      href="https://wa.me/2349132184884?text=Hello%20The%20Ark%20Place%2C%20I%20would%20like%20to%20send%20my%20song"
+      target="_blank"
+      rel="noopener noreferrer"
+      variant="outline"
+      size="sm"
+      class="w-full"
+    >
+      Send us your song (WhatsApp)
+    </Button>
+    <Button
+      href="mailto:thearkplace@gmail.com?subject=Song%20Submission"
+      variant="tint"
+      size="sm"
+      class="w-full"
+    >
+      Email thearkplace@gmail.com
+    </Button>
+  </div>
+</section>

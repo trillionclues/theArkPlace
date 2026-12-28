@@ -1,0 +1,95 @@
+---
+import { and, desc, eq, isNotNull } from 'drizzle-orm';
+import FollowSidebar from '../components/FollowSidebar.astro';
+import Hero from '../components/Hero.astro';
+import LyricsGist from '../components/LyricsGist.astro';
+import ReleaseFeed from '../components/ReleaseFeed.astro';
+import TopChart from '../components/TopChart.astro';
+import WeeklyDigest from '../components/WeeklyDigest.astro';
+import Base from '../layouts/Base.astro';
+import { artists, posts, releases } from '../db/schema';
+import { db } from '../lib/db';
+
+const database = db();
+
+const latestReleases = await database
+  .select({
+    id: releases.id,
+    title: releases.title,
+    slug: releases.slug,
+    type: releases.type,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    youtubeId: releases.youtubeId,
+    credits: releases.credits,
+    durationSeconds: releases.durationSeconds,
+    publishedAt: releases.publishedAt,
+    downloads: releases.downloads,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(eq(releases.status, 'published'))
+  .orderBy(desc(releases.publishedAt))
+  .limit(20);
+
+const topChart = await database
+  .select({
+    title: releases.title,
+    slug: releases.slug,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    durationSeconds: releases.durationSeconds,
+    downloads: releases.downloads,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(eq(releases.status, 'published'))
+  .orderBy(desc(releases.downloads))
+  .limit(5);
+
+const [featuredLyrics] = await database
+  .select({
+    title: releases.title,
+    slug: releases.slug,
+    lyrics: releases.lyrics,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(and(eq(releases.status, 'published'), isNotNull(releases.lyrics)))
+  .orderBy(desc(releases.publishedAt))
+  .limit(1);
+
+const gistPosts = await database
+  .select({
+    title: posts.title,
+    slug: posts.slug,
+    body: posts.body,
+    publishedAt: posts.publishedAt,
+  })
+  .from(posts)
+  .where(eq(posts.status, 'published'))
+  .orderBy(desc(posts.publishedAt))
+  .limit(3);
+
+const hero = latestReleases[0];
+---
+
+<Base title="The Ark Place — Gospel Music, Videos, Mixtapes & Lyrics">
+  {hero && <Hero hero={hero} />}
+
+  <div class="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start gap-10 px-4 py-8 md:grid-cols-[minmax(0,1fr)_345px] md:px-8 md:py-12">
+    <div class="flex min-w-0 flex-col gap-12">
+      <ReleaseFeed releases={latestReleases} />
+      <LyricsGist featuredLyrics={featuredLyrics} gistPosts={gistPosts} />
+    </div>
+
+    <aside class="flex min-w-0 flex-col gap-8 md:border-l md:border-line md:pl-8">
+      <TopChart items={topChart} />
+      <WeeklyDigest />
+      <FollowSidebar />
+    </aside>
+  </div>
+</Base>
