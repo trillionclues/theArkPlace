@@ -5,27 +5,9 @@ INSERT OR IGNORE INTO artists (name, slug, bio) VALUES
   ('Kofi Mensah & Brass', 'kofi-mensah-brass', 'Live horn-driven praise collective blending brass and highlife rhythms.'),
   ('Selector Gideon', 'selector-gideon', 'Curator of non-stop Sunday praise and midweek worship mixtapes.');
 
-UPDATE releases
-SET
-  audio_key = COALESCE(audio_key, '/mock/sample.mp3'),
-  cover_key = COALESCE(cover_key, '/mock/cover-1.jpg'),
-  lyrics = COALESCE(
-    lyrics,
-    'When the noise of the city fades to quiet,' || char(10) ||
-    'You lead me beside the still waters again;' || char(10) ||
-    'No storm can outsing the peace You carry,' || char(10) ||
-    'In Your presence my weary heart is whole.'
-  ),
-  credits = COALESCE(credits, 'Intimate piano-led worship single recorded in one take with full lyrics included.'),
-  duration_seconds = COALESCE(duration_seconds, 258),
-  size_bytes = COALESCE(size_bytes, 4128000),
-  downloads = CASE WHEN downloads = 0 THEN 18400 ELSE downloads END,
-  plays = CASE WHEN plays = 0 THEN 24100 ELSE plays END
-WHERE slug = 'still-waters';
-
 INSERT OR IGNORE INTO releases (
   artist_id, title, slug, type, style, audio_key, cover_key, youtube_id,
-  lyrics, credits, duration_seconds, size_bytes, status, published_at, plays, downloads
+  description, lyrics, credits, duration_seconds, size_bytes, status, featured, published_at, plays, downloads
 ) VALUES
   (
     (SELECT id FROM artists WHERE slug = 'harbor-choir'),
@@ -36,14 +18,18 @@ INSERT OR IGNORE INTO releases (
     '/mock/sample.mp3',
     '/mock/hero-choir.jpg',
     'dQw4w9WgXcQ',
+    'Recorded live at Harbor Hall with upright piano, strings, and full sanctuary choir.',
     'Before the sun breaks over quiet roofs,' || char(10) ||
     'Your mercy meets us in the morning air;' || char(10) ||
     'No shadow lingers where Your voice has called,' || char(10) ||
     'We lift our hands and find our refuge there.',
-    'Recorded live at Harbor Hall with full brass, Hammond organ, and sanctuary choir. Stream the audio single, watch the concert film, or download the master track.',
+    'Lead Vocal & Choir: Harbor Choir' || char(10) ||
+    'Produced By: Daniel Okafor' || char(10) ||
+    'Recorded At: Harbor Hall, Lagos',
     495,
     7920000,
     'published',
+    1,
     unixepoch() - 3600,
     51200,
     48200
@@ -57,14 +43,18 @@ INSERT OR IGNORE INTO releases (
     '/mock/sample.mp3',
     '/mock/cover-1.jpg',
     NULL,
+    'Intimate one-take acoustic guitar and vocal recording with handwritten chord sheet.',
     'When the noise of the market fades to dusk,' || char(10) ||
     'You lead me out beside the quiet well;' || char(10) ||
     'Every anxious thought grows still inside Your peace,' || char(10) ||
     'And my grateful heart has wonders left to tell.',
-    'Intimate one-take acoustic guitar and vocal recording with handwritten chord sheet.',
+    'Vocals & Guitar: Tobi Adeyemi' || char(10) ||
+    'Mixed By: Grace Mensah' || char(10) ||
+    'Recorded At: Courtyard Studio',
     258,
     4128000,
     'published',
+    0,
     unixepoch() - 86400,
     24100,
     18400
@@ -78,11 +68,15 @@ INSERT OR IGNORE INTO releases (
     '/mock/sample.mp3',
     '/mock/cover-3.jpg',
     'jfKfPfyJRdk',
-    NULL,
     'Full brass section, Hammond organ, and choir captured in one continuous live room take.',
+    NULL,
+    'Horn Arrangement: Kofi Mensah' || char(10) ||
+    'Hammond Organ: Samuel Boateng' || char(10) ||
+    'Directed By: Esther Adewale',
     495,
     7920000,
     'published',
+    0,
     unixepoch() - 172800,
     34900,
     28500
@@ -96,14 +90,17 @@ INSERT OR IGNORE INTO releases (
     '/mock/sample.mp3',
     '/mock/cover-2.jpg',
     NULL,
+    'Piano-led devotional single written for evening prayer gatherings.',
     'Step by step You light the narrow road,' || char(10) ||
     'Not a mile ahead, just enough for today;' || char(10) ||
     'Grace for the climbing, song for the valley,' || char(10) ||
     'Faithful through every turn along the way.',
-    'Piano-led devotional single written for evening prayer gatherings.',
+    'Lead Vocal & Piano: Miriam Boateng' || char(10) ||
+    'Produced By: Caleb Mensah',
     232,
     3712000,
     'published',
+    0,
     unixepoch() - 259200,
     31500,
     27400
@@ -117,11 +114,14 @@ INSERT OR IGNORE INTO releases (
     '/mock/sample.mp3',
     '/mock/cover-4.jpg',
     NULL,
-    NULL,
     'Non-stop 42-minute uplifting praise and highlife gospel medley for commutes and fellowships.',
+    NULL,
+    'Curated & Mixed By: Selector Gideon' || char(10) ||
+    'Mastered At: Ark Sound Room',
     2530,
     40480000,
     'published',
+    0,
     unixepoch() - 345600,
     38700,
     31000
@@ -135,11 +135,14 @@ INSERT OR IGNORE INTO releases (
     '/mock/sample.mp3',
     '/mock/cover-4.jpg',
     NULL,
-    NULL,
     'Four-track live worship project recorded with congregation and acoustic percussion.',
+    NULL,
+    'Performed By: Harbor Choir' || char(10) ||
+    'Produced By: Daniel Okafor',
     1140,
     18240000,
     'published',
+    0,
     unixepoch() - 432000,
     19200,
     14900
@@ -153,11 +156,14 @@ INSERT OR IGNORE INTO releases (
     '/mock/sample.mp3',
     '/mock/cover-1.jpg',
     '5qap5aO4i9A',
-    NULL,
     'Stripped-back morning session filmed on location with cello and acoustic guitar.',
+    NULL,
+    'Acoustic Guitar & Vocal: Tobi Adeyemi' || char(10) ||
+    'Cello: Naomi Osei',
     284,
     4544000,
     'published',
+    0,
     unixepoch() - 518400,
     15800,
     11200
@@ -171,15 +177,76 @@ INSERT OR IGNORE INTO releases (
     '/mock/sample.mp3',
     '/mock/cover-2.jpg',
     NULL,
-    NULL,
     'Slow-tempo instrumental and vocal worship blend arranged for late-night prayer.',
+    NULL,
+    'Curated By: Selector Gideon',
     2180,
     34880000,
     'published',
+    0,
     unixepoch() - 604800,
     12900,
     9400
   );
+
+UPDATE releases SET
+  audio_key = COALESCE(audio_key, '/mock/sample.mp3'),
+  cover_key = COALESCE(cover_key, '/mock/cover-1.jpg'),
+  description = 'Intimate piano-led worship single recorded in one take with full lyrics included.',
+  lyrics = COALESCE(
+    lyrics,
+    'When the noise of the city fades to quiet,' || char(10) ||
+    'You lead me beside the still waters again;' || char(10) ||
+    'No storm can outsing the peace You carry,' || char(10) ||
+    'In Your presence my weary heart is whole.'
+  ),
+  credits = 'Vocals & Piano: Caleb Osei' || char(10) || 'Recorded At: Stillness Room',
+  duration_seconds = COALESCE(duration_seconds, 258),
+  size_bytes = COALESCE(size_bytes, 4128000),
+  downloads = CASE WHEN downloads = 0 THEN 18400 ELSE downloads END,
+  plays = CASE WHEN plays = 0 THEN 24100 ELSE plays END
+WHERE slug = 'still-waters';
+
+UPDATE releases SET
+  description = 'Recorded live at Harbor Hall with upright piano, strings, and full sanctuary choir.',
+  credits = 'Lead Vocal & Choir: Harbor Choir' || char(10) || 'Produced By: Daniel Okafor' || char(10) || 'Recorded At: Harbor Hall, Lagos',
+  featured = 1
+WHERE slug = 'morning-glory-session';
+
+UPDATE releases SET
+  description = 'Intimate one-take acoustic guitar and vocal recording with handwritten chord sheet.',
+  credits = 'Vocals & Guitar: Tobi Adeyemi' || char(10) || 'Mixed By: Grace Mensah' || char(10) || 'Recorded At: Courtyard Studio'
+WHERE slug = 'quiet-courtyard';
+
+UPDATE releases SET
+  description = 'Full brass section, Hammond organ, and choir captured in one continuous live room take.',
+  credits = 'Horn Arrangement: Kofi Mensah' || char(10) || 'Hammond Organ: Samuel Boateng' || char(10) || 'Directed By: Esther Adewale'
+WHERE slug = 'jubilee-horn-medley';
+
+UPDATE releases SET
+  description = 'Piano-led devotional single written for evening prayer gatherings.',
+  credits = 'Lead Vocal & Piano: Miriam Boateng' || char(10) || 'Produced By: Caleb Mensah'
+WHERE slug = 'lamp-unto-my-steps';
+
+UPDATE releases SET
+  description = 'Non-stop 42-minute uplifting praise and highlife gospel medley for commutes and fellowships.',
+  credits = 'Curated & Mixed By: Selector Gideon' || char(10) || 'Mastered At: Ark Sound Room'
+WHERE slug = 'sunday-praise-highlife-vol-4';
+
+UPDATE releases SET
+  description = 'Four-track live worship project recorded with congregation and acoustic percussion.',
+  credits = 'Performed By: Harbor Choir' || char(10) || 'Produced By: Daniel Okafor'
+WHERE slug = 'upper-room-sessions-ep';
+
+UPDATE releases SET
+  description = 'Stripped-back morning session filmed on location with cello and acoustic guitar.',
+  credits = 'Acoustic Guitar & Vocal: Tobi Adeyemi' || char(10) || 'Cello: Naomi Osei'
+WHERE slug = 'dawn-watch-acoustic-video';
+
+UPDATE releases SET
+  description = 'Slow-tempo instrumental and vocal worship blend arranged for late-night prayer.',
+  credits = 'Curated By: Selector Gideon'
+WHERE slug = 'midnight-devotional-mix-vol-2';
 
 INSERT INTO tracks (release_id, position, title, starts_at_seconds)
 SELECT r.id, 1, 'Joyful Morning Intro', 0
