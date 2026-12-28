@@ -1,18 +1,23 @@
 ---
 const currentPath = Astro.url.pathname;
+const currentType = Astro.url.searchParams.get('type');
 const currentSection = Astro.url.searchParams.get('section');
 
 const navItems = [
-  { label: 'Music', href: '/', section: 'music' },
-  { label: 'Videos', href: '/coming-soon?section=videos', section: 'videos' },
-  { label: 'Mixtapes', href: '/coming-soon?section=mixtapes', section: 'mixtapes' },
-  { label: 'Lyrics & Gist', href: '/coming-soon?section=lyrics-gist', section: 'lyrics-gist' },
-  { label: 'Charts', href: '/coming-soon?section=charts', section: 'charts' },
+  { label: 'Music', href: '/music', key: 'music' },
+  { label: 'Videos', href: '/music?type=video', key: 'video' },
+  { label: 'Mixtapes', href: '/music?type=mixtape', key: 'mixtape' },
+  { label: 'Lyrics & Gist', href: '/coming-soon?section=lyrics-gist', key: 'lyrics-gist' },
+  { label: 'Charts', href: '/coming-soon?section=charts', key: 'charts' },
 ];
 
 const isNavActive = (item: (typeof navItems)[number]) => {
-  if (item.href === '/' && currentPath === '/') return true;
-  if (currentPath === '/coming-soon' && currentSection === item.section) return true;
+  if (currentPath === '/music') {
+    if (item.key === 'video') return currentType === 'video';
+    if (item.key === 'mixtape') return currentType === 'mixtape';
+    if (item.key === 'music') return currentType !== 'video' && currentType !== 'mixtape';
+  }
+  if (currentPath === '/coming-soon' && currentSection === item.key) return true;
   return false;
 };
 ---

@@ -1,12 +1,13 @@
 ---
 import Button from './Button.astro';
+import { WHATSAPP_DISPLAY, whatsappSongSubmissionUrl } from '../lib/site';
 
 const socialChannels = [
   { name: 'YouTube', detail: '@thearkplace', href: 'https://www.youtube.com/@thearkplace', external: true },
   { name: 'Instagram', detail: '@thearkplace', href: 'https://www.instagram.com/thearkplace', external: true },
   { name: 'TikTok', detail: '@the.ark.place', href: 'https://www.tiktok.com/@the.ark.place', external: true },
   { name: 'X', detail: '@thearkplace', href: 'https://x.com/thearkplace', external: true },
-  { name: 'WhatsApp', detail: '09132184884', href: 'https://wa.me/2349132184884', external: true },
+  { name: 'WhatsApp', detail: WHATSAPP_DISPLAY, href: whatsappSongSubmissionUrl('Hello The Ark Place'), external: true },
   { name: 'Email', detail: 'thearkplace@gmail.com', href: 'mailto:thearkplace@gmail.com', external: false },
 ];
 ---
@@ -33,7 +34,7 @@ const socialChannels = [
 
   <div class="flex flex-col gap-2 pt-2">
     <Button
-      href="https://wa.me/2349132184884?text=Hello%20The%20Ark%20Place%2C%20I%20would%20like%20to%20send%20my%20song"
+      href={whatsappSongSubmissionUrl()}
       target="_blank"
       rel="noopener noreferrer"
       variant="outline"

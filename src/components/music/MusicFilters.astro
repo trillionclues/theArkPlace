@@ -1,0 +1,142 @@
+---
+import { buildMusicUrl } from "../../lib/music-url";
+
+interface Props {
+  activeType: string;
+  activeStyle: string;
+  searchQuery: string;
+  activeLetter: string;
+  styles: string[];
+}
+
+const { activeType, activeStyle, searchQuery, activeLetter, styles } =
+  Astro.props;
+
+const typeOptions = [
+  { id: "", label: "All" },
+  { id: "song", label: "Songs" },
+  { id: "video", label: "Videos" },
+  { id: "mixtape", label: "Mixtapes" },
+  { id: "album", label: "Albums" },
+];
+---
+
+<section
+  aria-label="Filter and search releases"
+  class="mx-auto max-w-[1280px] border-y border-line px-4 py-4 md:px-8"
+>
+  <div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div
+        class="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label="Filter by release type"
+      >
+        {typeOptions.map((opt) => {
+          const active = activeType === opt.id;
+          return (
+            <a
+              href={buildMusicUrl({
+                type: opt.id,
+                style: activeStyle,
+                q: searchQuery,
+                letter: activeLetter,
+              })}
+              aria-current={active ? "true" : undefined}
+              class:list={[
+                "inline-flex h-[30px] items-center rounded-full px-3.5 text-[12px] font-bold no-underline transition-colors",
+                active
+                  ? "bg-brown text-white"
+                  : "border border-line bg-transparent text-ink hover:bg-tint",
+              ]}
+            >
+              {opt.label}
+            </a>
+          );
+        })}
+      </div>
+
+      <form
+        action="/music"
+        method="get"
+        class="flex w-full items-center gap-2 sm:w-auto"
+      >
+        {activeType && <input type="hidden" name="type" value={activeType} />}
+        {activeStyle && (
+          <input type="hidden" name="style" value={activeStyle} />
+        )}
+        {activeLetter && (
+          <input type="hidden" name="letter" value={activeLetter} />
+        )}
+
+        <label for="music-search" class="sr-only">
+          Search by title or artist
+        </label>
+        <input
+          id="music-search"
+          type="search"
+          name="q"
+          value={searchQuery}
+          placeholder="Search title or artist..."
+          class="h-9 w-full rounded-full border border-line bg-white px-4 text-[13px] text-ink placeholder:text-muted/80 focus:border-brown focus:outline-none sm:w-64"
+        />
+        <button
+          type="submit"
+          class="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-full bg-brown px-4 text-[12px] font-bold text-white transition-opacity hover:opacity-90"
+        >
+          Search
+        </button>
+      </form>
+    </div>
+
+    <div
+      class="flex flex-wrap items-center gap-2"
+      role="group"
+      aria-label="Filter by style"
+    >
+      <span class="mr-1 text-[11px] font-bold tracking-[0.08em] uppercase text-muted">
+        Style
+      </span>
+      <a
+        href={buildMusicUrl({
+          type: activeType,
+          style: "",
+          q: searchQuery,
+          letter: activeLetter,
+        })}
+        aria-current={!activeStyle ? "true" : undefined}
+        class:list={[
+          "inline-flex h-[30px] items-center rounded-full px-3 text-[12px] font-bold no-underline transition-colors",
+          !activeStyle
+            ? "bg-brown text-white"
+            : "border border-line bg-transparent text-ink hover:bg-tint",
+        ]}
+      >
+        Any
+      </a>
+
+      {styles.map((s) => {
+        const active = activeStyle.toLowerCase() === s.toLowerCase();
+        return (
+          <a
+            href={buildMusicUrl({
+              type: activeType,
+              style: s,
+              q: searchQuery,
+              letter: activeLetter,
+            })}
+            aria-current={active ? "true" : undefined}
+            class:list={[
+              "inline-flex h-[30px] items-center rounded-full px-3 text-[12px] font-bold no-underline transition-colors",
+              active
+                ? "bg-brown text-white"
+                : "border border-line bg-transparent text-ink hover:bg-tint",
+            ]}
+          >
+            {s}
+          </a>
+        );
+      })}
+    </div>
+  </div>
+</section>
