@@ -20,9 +20,11 @@ const latestReleases = await database
     type: releases.type,
     audioKey: releases.audioKey,
     coverKey: releases.coverKey,
+    videoKey: releases.videoKey,
     youtubeId: releases.youtubeId,
     credits: releases.credits,
     durationSeconds: releases.durationSeconds,
+    featured: releases.featured,
     publishedAt: releases.publishedAt,
     downloads: releases.downloads,
     artistName: artists.name,
@@ -74,7 +76,7 @@ const gistPosts = await database
   .orderBy(desc(posts.publishedAt))
   .limit(3);
 
-const hero = latestReleases[0];
+const hero = latestReleases.find((r) => r.featured) ?? latestReleases[0];
 ---
 
 <Base title="The Ark Place — Gospel Music, Videos, Mixtapes & Lyrics">

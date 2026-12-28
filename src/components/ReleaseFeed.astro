@@ -1,5 +1,6 @@
 ---
 import Button from './Button.astro';
+import EmptyState from './EmptyState.astro';
 import {
   downloadHref,
   filterCategory,
@@ -17,6 +18,7 @@ export interface FeedRelease {
   type: string;
   audioKey: string | null;
   coverKey: string | null;
+  videoKey: string | null;
   credits: string | null;
   durationSeconds: number | null;
   publishedAt: Date | null;
@@ -140,18 +142,28 @@ const filters = [
                   </svg>
                   <span>Watch</span>
                 </Button>
-                <Button
-                  href={item.audioKey ? downloadHref(item.slug, item.audioKey) : '/mock/sample.mp3'}
-                  download={`${item.slug}.mp4`}
-                  data-astro-reload
-                  variant="outline"
-                  size="sm"
-                >
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                  <span>MP4</span>
-                </Button>
+                {(item.videoKey || isMockAudio(item.audioKey)) && (
+                  <Button
+                    href={
+                      item.videoKey
+                        ? isMockAudio(item.videoKey)
+                          ? '/mock/sample.mp3'
+                          : `/api/download/${item.slug}?format=mp4`
+                        : '/mock/sample.mp3'
+                    }
+                    download={
+                      !item.videoKey || isMockAudio(item.videoKey) ? `${item.slug}.mp4` : undefined
+                    }
+                    data-astro-reload
+                    variant="outline"
+                    size="sm"
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M8 2.5v8m0 0l-3-3m3 3l3-3M3 13.5h10" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                    <span>MP4</span>
+                  </Button>
+                )}
               </>
             ) : (
               <>
@@ -193,13 +205,21 @@ const filters = [
       );
     })}
   </ul>
+
+  <EmptyState
+    id="latest-empty"
+    hidden={releases.length > 0}
+    title="No releases in this category"
+    description="Try another format filter or check back soon for new uploads."
+  />
 </section>
 
 <script>
   const setupFilters = () => {
     const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
     const items = Array.from(document.querySelectorAll<HTMLElement>('[data-release-item]'));
-    if (!buttons.length || !items.length) return;
+    const emptyEl = document.getElementById('latest-empty');
+    if (!buttons.length) return;
 
     const applyFilter = (selected: string) => {
       for (const btn of buttons) {
@@ -213,10 +233,15 @@ const filters = [
         btn.classList.toggle('text-ink', !active);
       }
 
+      let visibleCount = 0;
       for (const item of items) {
         const match = selected === 'all' || item.dataset.category === selected;
+        if (match) visibleCount += 1;
         item.classList.toggle('hidden', !match);
         item.classList.toggle('flex', match);
+      }
+      if (emptyEl) {
+        emptyEl.hidden = visibleCount > 0;
       }
     };
 

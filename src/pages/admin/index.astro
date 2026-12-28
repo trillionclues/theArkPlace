@@ -1,0 +1,68 @@
+---
+import { asc, desc, eq } from 'drizzle-orm';
+import AdminDashboard from '../../components/admin/AdminDashboard';
+import { artists, releases } from '../../db/schema';
+import { db } from '../../lib/db';
+import '../../styles/global.css';
+
+const database = db();
+
+const initialReleases = await database
+  .select({
+    id: releases.id,
+    artistId: releases.artistId,
+    artistName: artists.name,
+    title: releases.title,
+    slug: releases.slug,
+    type: releases.type,
+    style: releases.style,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    videoKey: releases.videoKey,
+    youtubeId: releases.youtubeId,
+    lyrics: releases.lyrics,
+    credits: releases.credits,
+    durationSeconds: releases.durationSeconds,
+    sizeBytes: releases.sizeBytes,
+    videoSizeBytes: releases.videoSizeBytes,
+    status: releases.status,
+    featured: releases.featured,
+    plays: releases.plays,
+    downloads: releases.downloads,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .orderBy(desc(releases.createdAt), desc(releases.id));
+
+const initialArtists = await database
+  .select({
+    id: artists.id,
+    name: artists.name,
+    slug: artists.slug,
+  })
+  .from(artists)
+  .orderBy(asc(artists.name));
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Admin — The Ark Place</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-cream font-sans text-ink">
+    <AdminDashboard
+      client:load
+      initialReleases={initialReleases}
+      initialArtists={initialArtists}
+      isDev={import.meta.env.DEV}
+    />
+  </body>
+</html>
