@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { and, eq, ne, or } from 'drizzle-orm';
-import { releases } from '../db/schema';
+import { posts, releases } from '../db/schema';
 import type { db as getDb } from './db';
 
 export const RELEASE_TYPES = ['song', 'video', 'mixtape', 'album'] as const;
@@ -117,6 +117,7 @@ export const verifyKeyAndContent = async (
   key: string,
   existingId?: number,
   unchangedExistingKey?: string | null,
+  ownerTable: 'releases' | 'posts' = 'releases',
 ): Promise<{ ok: true; sizeBytes?: number } | { ok: false; error: string }> => {
   if (unchangedExistingKey && key === unchangedExistingKey) {
     return { ok: true };
@@ -126,19 +127,39 @@ export const verifyKeyAndContent = async (
     return { ok: false, error: `Invalid ${kind} file key format.` };
   }
 
-  const columnFilter = or(
+  const releaseFilter = or(
     eq(releases.audioKey, key),
     eq(releases.coverKey, key),
     eq(releases.videoKey, key),
   );
-  const duplicate = await database
+  const dupRelease = await database
     .select({ id: releases.id })
     .from(releases)
-    .where(existingId ? and(ne(releases.id, existingId), columnFilter) : columnFilter)
+    .where(
+      ownerTable === 'releases' && existingId
+        ? and(ne(releases.id, existingId), releaseFilter)
+        : releaseFilter,
+    )
     .limit(1);
 
-  if (duplicate.length > 0) {
+  if (dupRelease.length > 0) {
     return { ok: false, error: `This ${kind} file is already attached to another release.` };
+  }
+
+  if (kind === 'cover') {
+    const dupPost = await database
+      .select({ id: posts.id })
+      .from(posts)
+      .where(
+        ownerTable === 'posts' && existingId
+          ? and(ne(posts.id, existingId), eq(posts.coverKey, key))
+          : eq(posts.coverKey, key),
+      )
+      .limit(1);
+
+    if (dupPost.length > 0) {
+      return { ok: false, error: 'This cover file is already attached to another post.' };
+    }
   }
 
   const head = await env.MEDIA.head(key);
@@ -168,4 +189,27 @@ export const deleteStoredFile = async (key: string | null | undefined): Promise<
   } catch {
     // Ignore missing object during cleanup
   }
+};
+
+export const deleteStoredFileIfUnused = async (
+  database: ReturnType<typeof getDb>,
+  key: string | null | undefined,
+): Promise<void> => {
+  if (!key || key.startsWith('/mock/')) return;
+
+  const usedInReleases = await database
+    .select({ id: releases.id })
+    .from(releases)
+    .where(or(eq(releases.audioKey, key), eq(releases.coverKey, key), eq(releases.videoKey, key)))
+    .limit(1);
+  if (usedInReleases.length > 0) return;
+
+  const usedInPosts = await database
+    .select({ id: posts.id })
+    .from(posts)
+    .where(eq(posts.coverKey, key))
+    .limit(1);
+  if (usedInPosts.length > 0) return;
+
+  await deleteStoredFile(key);
 };

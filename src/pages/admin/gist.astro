@@ -1,0 +1,42 @@
+---
+import { desc } from 'drizzle-orm';
+import GistDashboard from '../../components/admin/GistDashboard';
+import { posts } from '../../db/schema';
+import { db } from '../../lib/db';
+import '../../styles/global.css';
+
+const initialPosts = await db()
+  .select({
+    id: posts.id,
+    title: posts.title,
+    slug: posts.slug,
+    body: posts.body,
+    coverKey: posts.coverKey,
+    status: posts.status,
+    publishedAt: posts.publishedAt,
+  })
+  .from(posts)
+  .orderBy(desc(posts.publishedAt), desc(posts.id));
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Gospel Gist Admin — The Ark Place</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-cream font-sans text-ink">
+    <GistDashboard
+      client:load
+      initialPosts={initialPosts}
+      isDev={import.meta.env.DEV}
+    />
+  </body>
+</html>

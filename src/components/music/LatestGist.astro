@@ -26,7 +26,7 @@ const { posts } = Astro.props;
         Latest Gospel Gist
       </h2>
     </div>
-    <a href="/coming-soon?section=lyrics-gist" class="text-[12px] font-bold text-brown no-underline hover:underline">
+    <a href="/gist?view=gist" class="text-[12px] font-bold text-brown no-underline hover:underline">
       All Gist Posts
     </a>
   </div>
@@ -41,7 +41,7 @@ const { posts } = Astro.props;
             </p>
           )}
           <h3 class="font-serif text-[20px] leading-[26px] font-normal text-ink">
-            <a href={`/coming-soon?post=${post.slug}`} class="text-ink no-underline hover:text-brown">
+            <a href={`/gist/${post.slug}`} class="text-ink no-underline hover:text-brown">
               {post.title}
             </a>
           </h3>

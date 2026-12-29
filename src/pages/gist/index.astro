@@ -1,0 +1,344 @@
+---
+import { and, count, desc, eq, isNotNull, like, ne, or } from 'drizzle-orm';
+import Button from '../../components/Button.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import Base from '../../layouts/Base.astro';
+import { artists, posts, releases } from '../../db/schema';
+import { db } from '../../lib/db';
+import { formatDate } from '../../lib/format';
+import { mediaUrl } from '../../lib/media';
+
+const rawView = Astro.url.searchParams.get('view')?.trim().toLowerCase() ?? 'gist';
+const view = rawView === 'lyrics' ? 'lyrics' : 'gist';
+const searchQuery = Astro.url.searchParams.get('q')?.trim() ?? '';
+
+const rawPage = Number(Astro.url.searchParams.get('page') ?? '1');
+const page = Number.isInteger(rawPage) && rawPage > 1 ? rawPage : 1;
+const PAGE_SIZE = 10;
+
+const database = db();
+
+const excerpt = (body: string, max = 160) => {
+  const firstPara = body.split(/\n\s*\n/)[0]?.trim() ?? '';
+  if (firstPara.length <= max) return firstPara;
+  return `${firstPara.slice(0, max).trimEnd()}...`;
+};
+
+let postItems: Array<{
+  title: string;
+  slug: string;
+  body: string;
+  coverKey: string | null;
+  publishedAt: Date | null;
+}> = [];
+let totalPosts = 0;
+let totalPages = 1;
+
+let lyricItems: Array<{
+  title: string;
+  slug: string;
+  lyrics: string | null;
+  coverKey: string | null;
+  artistName: string;
+}> = [];
+
+if (view === 'gist') {
+  const [{ total }] = await database
+    .select({ total: count() })
+    .from(posts)
+    .where(eq(posts.status, 'published'));
+  totalPosts = Number(total ?? 0);
+  totalPages = Math.max(1, Math.ceil(totalPosts / PAGE_SIZE));
+
+  postItems = await database
+    .select({
+      title: posts.title,
+      slug: posts.slug,
+      body: posts.body,
+      coverKey: posts.coverKey,
+      publishedAt: posts.publishedAt,
+    })
+    .from(posts)
+    .where(eq(posts.status, 'published'))
+    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .limit(PAGE_SIZE)
+    .offset((page - 1) * PAGE_SIZE);
+} else {
+  const conditions = [
+    eq(releases.status, 'published'),
+    isNotNull(releases.lyrics),
+    ne(releases.lyrics, ''),
+  ];
+  if (searchQuery) {
+    const pattern = `%${searchQuery}%`;
+    conditions.push(or(like(releases.title, pattern), like(artists.name, pattern))!);
+  }
+
+  lyricItems = await database
+    .select({
+      title: releases.title,
+      slug: releases.slug,
+      lyrics: releases.lyrics,
+      coverKey: releases.coverKey,
+      artistName: artists.name,
+    })
+    .from(releases)
+    .innerJoin(artists, eq(releases.artistId, artists.id))
+    .where(and(...conditions))
+    .orderBy(desc(releases.publishedAt), desc(releases.id))
+    .limit(40);
+}
+
+const leadPost = postItems[0];
+const restPosts = postItems.slice(1);
+const hasPrev = page > 1;
+const hasNext = page < totalPages;
+---
+
+<Base title={view === 'lyrics' ? 'Song Lyrics — The Ark Place' : 'Lyrics & Gospel Gist — The Ark Place'}>
+  <section class="mx-auto max-w-[1280px] px-4 py-8 md:px-8 md:py-10">
+    {/* Header + View Tabs */}
+    <div class="flex flex-col justify-between gap-4 border-b border-line pb-6 md:flex-row md:items-end">
+      <div>
+        <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+          /Gist &middot; Editorial &amp; Words
+        </p>
+        <h1 class="mt-1 font-serif text-[32px] leading-[38px] font-normal text-ink md:text-[44px] md:leading-[50px]">
+          Lyrics &amp; Gospel Gist
+        </h1>
+        <p class="mt-2 max-w-2xl text-[14px] leading-[21px] text-body md:text-[15px]">
+          Artist stories, tour announcements, and verified song lyrics from The Ark Place.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-6 border-b border-line md:border-b-0" role="tablist" aria-label="View mode">
+        <a
+          href="/gist?view=gist"
+          role="tab"
+          aria-selected={view === 'gist' ? 'true' : 'false'}
+          class:list={[
+            'inline-flex h-10 items-center text-[14px] font-bold no-underline transition-colors',
+            view === 'gist'
+              ? 'border-b-2 border-brown text-ink'
+              : 'text-muted hover:text-ink',
+          ]}
+        >
+          Gist &amp; News
+        </a>
+        <a
+          href="/gist?view=lyrics"
+          role="tab"
+          aria-selected={view === 'lyrics' ? 'true' : 'false'}
+          class:list={[
+            'inline-flex h-10 items-center text-[14px] font-bold no-underline transition-colors',
+            view === 'lyrics'
+              ? 'border-b-2 border-brown text-ink'
+              : 'text-muted hover:text-ink',
+          ]}
+        >
+          Song Lyrics
+        </a>
+      </div>
+    </div>
+
+    {view === 'gist' ? (
+      postItems.length > 0 ? (
+        <>
+          <div class="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+            {/* Lead Story (7 cols) */}
+            {leadPost && (
+              <article class="flex flex-col gap-3 lg:col-span-7">
+                <a href={`/gist/${leadPost.slug}`} class="block overflow-hidden rounded-md bg-tint">
+                  {leadPost.coverKey ? (
+                    <img
+                      src={mediaUrl(leadPost.coverKey)}
+                      alt=""
+                      class="aspect-[16/10] w-full object-cover"
+                    />
+                  ) : (
+                    <div class="aspect-[16/10] w-full bg-tint" aria-hidden="true"></div>
+                  )}
+                </a>
+
+                {leadPost.publishedAt && (
+                  <p class="mt-1 text-[11px] font-bold tracking-[0.08em] uppercase text-brown">
+                    {formatDate(leadPost.publishedAt)}
+                  </p>
+                )}
+
+                <h2 class="font-serif text-[26px] leading-[32px] font-normal text-ink md:text-[32px] md:leading-[38px]">
+                  <a href={`/gist/${leadPost.slug}`} class="text-ink no-underline hover:text-brown">
+                    {leadPost.title}
+                  </a>
+                </h2>
+
+                <p class="text-[14px] leading-[22px] text-body md:text-[15px]">
+                  {excerpt(leadPost.body, 220)}
+                </p>
+              </article>
+            )}
+
+            {/* Remaining Posts on Page (5 cols) */}
+            {restPosts.length > 0 && (
+              <ul class="flex flex-col divide-y divide-line lg:col-span-5 lg:border-l lg:border-line lg:pl-8">
+                {restPosts.map((post) => (
+                  <li class="py-4 first:pt-0">
+                    <a href={`/gist/${post.slug}`} class="flex items-start gap-4 text-ink no-underline group">
+                      {post.coverKey ? (
+                        <img
+                          src={mediaUrl(post.coverKey)}
+                          alt=""
+                          width="76"
+                          height="76"
+                          class="h-18 w-18 shrink-0 rounded-sm bg-tint object-cover"
+                        />
+                      ) : (
+                        <div class="h-18 w-18 shrink-0 rounded-sm bg-tint" aria-hidden="true"></div>
+                      )}
+
+                      <div class="min-w-0 flex-1">
+                        {post.publishedAt && (
+                          <p class="text-[11px] text-muted uppercase tabular-nums">
+                            {formatDate(post.publishedAt)}
+                          </p>
+                        )}
+                        <h3 class="mt-1 font-serif text-[19px] leading-[24px] font-normal text-ink group-hover:text-brown">
+                          {post.title}
+                        </h3>
+                        <p class="mt-1 line-clamp-2 text-[13px] leading-[19px] text-body">
+                          {excerpt(post.body, 120)}
+                        </p>
+                      </div>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Pagination */}
+          <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+            <p class="text-[12px] text-muted tabular-nums">
+              Showing {postItems.length} of {totalPosts} posts &middot; {PAGE_SIZE} per page
+            </p>
+
+            <div class="flex items-center gap-2">
+              {hasPrev ? (
+                <Button href={`/gist?view=gist&page=${page - 1}`} variant="outline" size="sm">
+                  Previous
+                </Button>
+              ) : (
+                <span class="inline-flex h-9 items-center rounded-full border border-line px-4 text-[13px] font-bold text-muted/50">
+                  Previous
+                </span>
+              )}
+
+              {hasNext ? (
+                <Button href={`/gist?view=gist&page=${page + 1}`} variant="outline" size="sm">
+                  Next Page &rarr;
+                </Button>
+              ) : (
+                <span class="inline-flex h-9 items-center rounded-full border border-line px-4 text-[13px] font-bold text-muted/50">
+                  Next Page &rarr;
+                </span>
+              )}
+            </div>
+          </div>
+        </>
+      ) : (
+        <div class="mt-8">
+          <EmptyState
+            title="No gist posts published yet"
+            description="Stories and worship announcements will appear here once published."
+          />
+        </div>
+      )
+    ) : (
+      /* Lyrics View */
+      <div class="mt-8 flex flex-col gap-6">
+        <form action="/gist" method="get" class="flex flex-wrap items-center gap-2">
+          <input type="hidden" name="view" value="lyrics" />
+          <label for="lyrics-search" class="sr-only">Search lyrics by title or artist</label>
+          <input
+            id="lyrics-search"
+            type="search"
+            name="q"
+            value={searchQuery}
+            placeholder="Search lyrics by title or artist..."
+            class="h-10 w-full rounded-full border border-line bg-white px-4 text-[13px] text-ink placeholder:text-muted/80 focus:border-brown focus:outline-none sm:w-80"
+          />
+          <button
+            type="submit"
+            class="inline-flex h-10 cursor-pointer items-center rounded-full bg-brown px-5 text-[13px] font-bold text-white transition-opacity hover:opacity-90"
+          >
+            Search
+          </button>
+          {searchQuery && (
+            <Button href="/gist?view=lyrics" variant="outline" size="sm">
+              Reset
+            </Button>
+          )}
+        </form>
+
+        {lyricItems.length > 0 ? (
+          <ul class="grid grid-cols-1 gap-6 md:grid-cols-2">
+            {lyricItems.map((item) => {
+              const firstLines = (item.lyrics ?? '')
+                .split('\n')
+                .map((l) => l.trim())
+                .filter(Boolean)
+                .slice(0, 3);
+              return (
+                <li class="border-b border-line pb-6">
+                  <a href={`/releases/${item.slug}`} class="flex items-start gap-4 text-ink no-underline group">
+                    {item.coverKey ? (
+                      <img
+                        src={mediaUrl(item.coverKey)}
+                        alt=""
+                        width="72"
+                        height="72"
+                        class="h-18 w-18 shrink-0 rounded-sm bg-tint object-cover"
+                      />
+                    ) : (
+                      <div class="h-18 w-18 shrink-0 rounded-sm bg-tint" aria-hidden="true"></div>
+                    )}
+                    <div class="min-w-0 flex-1">
+                      <p class="text-[11px] font-bold tracking-[0.08em] uppercase text-brown">
+                        {item.artistName}
+                      </p>
+                      <h2 class="mt-0.5 font-serif text-[22px] leading-[28px] font-normal text-ink group-hover:text-brown">
+                        {item.title}
+                      </h2>
+                      <div class="mt-2 border-l-2 border-brown pl-3 text-[13px] leading-[20px] italic text-body">
+                        {firstLines.map((line) => (
+                          <p class="truncate">{line}</p>
+                        ))}
+                      </div>
+                    </div>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <EmptyState
+            title="No matching lyrics"
+            description={
+              searchQuery
+                ? `No lyrics matched "${searchQuery}".`
+                : 'No published releases with lyrics yet.'
+            }
+          >
+            {searchQuery && (
+              <div class="mt-4">
+                <Button href="/gist?view=lyrics" variant="primary" size="sm">
+                  Reset search
+                </Button>
+              </div>
+            )}
+          </EmptyState>
+        )}
+      </div>
+    )}
+  </section>
+</Base>

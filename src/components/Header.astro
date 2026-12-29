@@ -7,7 +7,7 @@ const navItems = [
   { label: 'Music', href: '/music', key: 'music' },
   { label: 'Videos', href: '/music?type=video', key: 'video' },
   { label: 'Mixtapes', href: '/music?type=mixtape', key: 'mixtape' },
-  { label: 'Lyrics & Gist', href: '/coming-soon?section=lyrics-gist', key: 'lyrics-gist' },
+  { label: 'Lyrics & Gist', href: '/gist', key: 'gist' },
   { label: 'Charts', href: '/coming-soon?section=charts', key: 'charts' },
 ];
 
@@ -16,6 +16,9 @@ const isNavActive = (item: (typeof navItems)[number]) => {
     if (item.key === 'video') return currentType === 'video';
     if (item.key === 'mixtape') return currentType === 'mixtape';
     if (item.key === 'music') return currentType !== 'video' && currentType !== 'mixtape';
+  }
+  if (item.key === 'gist' && (currentPath === '/gist' || currentPath.startsWith('/gist/'))) {
+    return true;
   }
   if (currentPath === '/coming-soon' && currentSection === item.key) return true;
   return false;
