@@ -72,6 +72,7 @@ const { mixtape, tracks } = Astro.props;
                 variant="primary"
                 size="sm"
                 data-play={mediaUrl(mixtape.audioKey)}
+                data-slug={mixtape.slug}
                 data-title={mixtape.title}
                 data-artist={mixtape.artistName}
                 data-cover={mixtape.coverKey ? mediaUrl(mixtape.coverKey) : ''}

@@ -1,11 +1,13 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { and, eq, sql } from 'drizzle-orm';
-import { releases } from '../../../db/schema';
+import { dailyStats, releases } from '../../../db/schema';
+import { lagosDay } from '../../../lib/date';
 import { db } from '../../../lib/db';
 
 export const GET: APIRoute = async ({ params, url }) => {
-  const release = await db().query.releases.findFirst({
+  const database = db();
+  const release = await database.query.releases.findFirst({
     where: and(eq(releases.slug, params.slug!), eq(releases.status, 'published')),
   });
   if (!release) return new Response('Not found', { status: 404 });
@@ -17,7 +19,19 @@ export const GET: APIRoute = async ({ params, url }) => {
   const object = await env.MEDIA.get(key);
   if (!object) return new Response('Not found', { status: 404 });
 
-  await db().update(releases).set({ downloads: sql`${releases.downloads} + 1` }).where(eq(releases.id, release.id));
+  const day = lagosDay();
+  await database
+    .update(releases)
+    .set({ downloads: sql`${releases.downloads} + 1` })
+    .where(eq(releases.id, release.id));
+
+  await database
+    .insert(dailyStats)
+    .values({ releaseId: release.id, day, plays: 0, downloads: 1 })
+    .onConflictDoUpdate({
+      target: [dailyStats.releaseId, dailyStats.day],
+      set: { downloads: sql`${dailyStats.downloads} + 1` },
+    });
 
   return new Response(object.body, {
     headers: {

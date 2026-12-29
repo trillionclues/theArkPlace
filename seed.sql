@@ -390,3 +390,27 @@ INSERT OR IGNORE INTO posts (title, slug, body, cover_key, status, published_at)
     'published',
     unixepoch() - 957600
   );
+
+INSERT OR IGNORE INTO daily_stats (release_id, day, plays, downloads)
+SELECT id, date('now', '+1 hour'), 420, 310 FROM releases WHERE slug = 'morning-glory-session';
+
+INSERT OR IGNORE INTO daily_stats (release_id, day, plays, downloads)
+SELECT id, date('now', '+1 hour', '-1 day'), 380, 290 FROM releases WHERE slug = 'morning-glory-session';
+
+INSERT OR IGNORE INTO daily_stats (release_id, day, plays, downloads)
+SELECT id, date('now', '+1 hour'), 310, 245 FROM releases WHERE slug = 'sunday-praise-highlife-vol-4';
+
+INSERT OR IGNORE INTO daily_stats (release_id, day, plays, downloads)
+SELECT id, date('now', '+1 hour', '-2 days'), 260, 210 FROM releases WHERE slug = 'jubilee-horn-medley';
+
+INSERT OR IGNORE INTO daily_stats (release_id, day, plays, downloads)
+SELECT id, date('now', '+1 hour', '-1 day'), 290, 195 FROM releases WHERE slug = 'lamp-unto-my-steps';
+
+INSERT OR IGNORE INTO daily_stats (release_id, day, plays, downloads)
+SELECT id, date('now', '+1 hour', '-3 days'), 210, 165 FROM releases WHERE slug = 'still-waters';
+
+INSERT OR IGNORE INTO daily_stats (release_id, day, plays, downloads)
+SELECT id, date('now', '+1 hour', '-4 days'), 175, 130 FROM releases WHERE slug = 'quiet-courtyard';
+
+INSERT OR IGNORE INTO daily_stats (release_id, day, plays, downloads)
+SELECT id, date('now', '+1 hour', '-14 days'), 340, 280 FROM releases WHERE slug = 'upper-room-sessions-ep';

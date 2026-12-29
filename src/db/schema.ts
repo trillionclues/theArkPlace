@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 export const artists = sqliteTable('artists', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -50,3 +50,17 @@ export const posts = sqliteTable('posts', {
   status: text('status', { enum: ['draft', 'published'] }).notNull().default('draft'),
   publishedAt: integer('published_at', { mode: 'timestamp' }),
 });
+
+export const dailyStats = sqliteTable(
+  'daily_stats',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    releaseId: integer('release_id')
+      .notNull()
+      .references(() => releases.id, { onDelete: 'cascade' }),
+    day: text('day').notNull(),
+    plays: integer('plays').notNull().default(0),
+    downloads: integer('downloads').notNull().default(0),
+  },
+  (t) => [uniqueIndex('daily_stats_release_day_idx').on(t.releaseId, t.day)],
+);

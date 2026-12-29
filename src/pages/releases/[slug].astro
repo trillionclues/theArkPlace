@@ -219,6 +219,7 @@ const whatsappHref = `https://wa.me/?text=${encodeURIComponent(
                 variant="hero-primary"
                 size="md"
                 data-play={mediaUrl(release.audioKey!)}
+                data-slug={release.slug}
                 data-title={release.title}
                 data-artist={release.artistName}
                 data-cover={coverUrl ?? ''}

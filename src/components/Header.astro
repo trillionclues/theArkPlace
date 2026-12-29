@@ -8,7 +8,7 @@ const navItems = [
   { label: 'Videos', href: '/music?type=video', key: 'video' },
   { label: 'Mixtapes', href: '/music?type=mixtape', key: 'mixtape' },
   { label: 'Lyrics & Gist', href: '/gist', key: 'gist' },
-  { label: 'Charts', href: '/coming-soon?section=charts', key: 'charts' },
+  { label: 'Charts', href: '/charts', key: 'charts' },
 ];
 
 const isNavActive = (item: (typeof navItems)[number]) => {
@@ -18,6 +18,9 @@ const isNavActive = (item: (typeof navItems)[number]) => {
     if (item.key === 'music') return currentType !== 'video' && currentType !== 'mixtape';
   }
   if (item.key === 'gist' && (currentPath === '/gist' || currentPath.startsWith('/gist/'))) {
+    return true;
+  }
+  if (item.key === 'charts' && currentPath === '/charts') {
     return true;
   }
   if (currentPath === '/coming-soon' && currentSection === item.key) return true;

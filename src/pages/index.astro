@@ -1,5 +1,5 @@
 ---
-import { and, desc, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, gte, gt, isNotNull, sql } from 'drizzle-orm';
 import FollowSidebar from '../components/FollowSidebar.astro';
 import Hero from '../components/Hero.astro';
 import LyricsGist from '../components/LyricsGist.astro';
@@ -7,7 +7,8 @@ import ReleaseFeed from '../components/ReleaseFeed.astro';
 import TopChart from '../components/TopChart.astro';
 import WeeklyDigest from '../components/WeeklyDigest.astro';
 import Base from '../layouts/Base.astro';
-import { artists, posts, releases } from '../db/schema';
+import { artists, dailyStats, posts, releases } from '../db/schema';
+import { lagosDay } from '../lib/date';
 import { db } from '../lib/db';
 
 const database = db();
@@ -35,21 +36,49 @@ const latestReleases = await database
   .orderBy(desc(releases.publishedAt))
   .limit(20);
 
-const topChart = await database
+const sinceWeek = lagosDay(6);
+const weeklySum = sql<number>`coalesce(sum(${dailyStats.downloads}), 0)`;
+
+const weeklyChartRows = await database
   .select({
     title: releases.title,
     slug: releases.slug,
     audioKey: releases.audioKey,
     coverKey: releases.coverKey,
     durationSeconds: releases.durationSeconds,
-    downloads: releases.downloads,
+    downloads: weeklySum,
     artistName: artists.name,
   })
-  .from(releases)
+  .from(dailyStats)
+  .innerJoin(releases, eq(dailyStats.releaseId, releases.id))
   .innerJoin(artists, eq(releases.artistId, artists.id))
-  .where(eq(releases.status, 'published'))
-  .orderBy(desc(releases.downloads))
+  .where(and(eq(releases.status, 'published'), gte(dailyStats.day, sinceWeek)))
+  .groupBy(releases.id)
+  .having(sql`${weeklySum} > 0`)
+  .orderBy(desc(weeklySum), desc(releases.publishedAt))
   .limit(5);
+
+const useWeeklyChart = weeklyChartRows.length >= 5;
+
+const topChart = useWeeklyChart
+  ? weeklyChartRows.map((r) => ({ ...r, downloads: Number(r.downloads) }))
+  : await database
+      .select({
+        title: releases.title,
+        slug: releases.slug,
+        audioKey: releases.audioKey,
+        coverKey: releases.coverKey,
+        durationSeconds: releases.durationSeconds,
+        downloads: releases.downloads,
+        artistName: artists.name,
+      })
+      .from(releases)
+      .innerJoin(artists, eq(releases.artistId, artists.id))
+      .where(and(eq(releases.status, 'published'), gt(releases.downloads, 0)))
+      .orderBy(desc(releases.downloads))
+      .limit(5);
+
+const chartPeriodLabel = useWeeklyChart ? 'This week' : 'All time';
 
 const [featuredLyrics] = await database
   .select({
@@ -89,7 +118,7 @@ const hero = latestReleases.find((r) => r.featured) ?? latestReleases[0];
     </div>
 
     <aside class="flex min-w-0 flex-col gap-8 md:border-l md:border-line md:pl-8">
-      <TopChart items={topChart} />
+      <TopChart items={topChart} periodLabel={chartPeriodLabel} />
       <WeeklyDigest />
       <FollowSidebar />
     </aside>
