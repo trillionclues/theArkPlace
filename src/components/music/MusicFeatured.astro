@@ -1,0 +1,227 @@
+---
+import Button from "../Button.astro";
+import {
+  downloadHref,
+  formatCount,
+  formatDuration,
+  isMockAudio,
+  typeLabel,
+} from "../../lib/format";
+import { mediaUrl } from "../../lib/media";
+
+export interface FeaturedMusicRelease {
+  title: string;
+  slug: string;
+  type: string;
+  audioKey: string | null;
+  coverKey: string | null;
+  videoKey: string | null;
+  youtubeId: string | null;
+  description: string | null;
+  durationSeconds: number | null;
+  downloads: number;
+  artistName: string;
+}
+
+interface Props {
+  featured?: FeaturedMusicRelease;
+  picks: FeaturedMusicRelease[];
+}
+
+const { featured, picks } = Astro.props;
+---
+
+{featured && (
+  <section
+    aria-label="Latest release"
+    class="mx-auto max-w-[1280px] px-4 pt-6 pb-8 md:px-8"
+  >
+    <div class="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_345px]">
+      <div class="relative flex min-h-[340px] items-end overflow-hidden rounded-md bg-ink text-cream md:min-h-[380px]">
+        {featured.coverKey && (
+          <img
+            src={mediaUrl(featured.coverKey)}
+            alt=""
+            class="absolute inset-0 h-full w-full object-cover object-center"
+          />
+        )}
+        <div
+          class="absolute inset-0 bg-gradient-to-t from-ink via-ink/70 to-ink/25"
+          aria-hidden="true"
+        ></div>
+
+        <div class="relative z-10 flex w-full flex-col gap-3 p-6 md:p-8">
+          <p class="text-[11px] font-bold tracking-[0.14em] uppercase text-peach">
+            Latest release
+            {formatDuration(featured.durationSeconds) && (
+              <span class="font-normal text-cream/80">
+                {" "}
+                &middot; {formatDuration(featured.durationSeconds)}
+              </span>
+            )}
+            <span class="font-normal text-cream/80">
+              {" "}
+              &middot; {formatCount(featured.downloads)} downloads
+            </span>
+          </p>
+
+          <h1 class="font-serif text-[32px] leading-[38px] font-normal text-butter md:text-[42px] md:leading-[48px]">
+            <a
+              href={`/releases/${featured.slug}`}
+              class="text-butter no-underline hover:underline"
+            >
+              {featured.title}
+            </a>
+          </h1>
+
+          <p class="text-[14px] font-bold text-cream">{featured.artistName}</p>
+
+          {featured.description && (
+            <p class="max-w-xl text-[14px] leading-[21px] text-cream/85">
+              {featured.description}
+            </p>
+          )}
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            {featured.audioKey && (
+              <Button
+                variant="hero-primary"
+                size="md"
+                data-play={mediaUrl(featured.audioKey)}
+                data-title={featured.title}
+                data-artist={featured.artistName}
+                data-cover={
+                  featured.coverKey ? mediaUrl(featured.coverKey) : ""
+                }
+                data-duration={featured.durationSeconds ?? ""}
+                data-download={downloadHref(featured.slug, featured.audioKey)}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M4 2.5v11l9-5.5-9-5.5z" />
+                </svg>
+                <span>Stream Audio</span>
+              </Button>
+            )}
+
+            {featured.audioKey && (
+              <Button
+                href={downloadHref(featured.slug, featured.audioKey)}
+                download={
+                  isMockAudio(featured.audioKey)
+                    ? `${featured.slug}.mp3`
+                    : undefined
+                }
+                data-astro-reload
+                variant="hero-outline"
+                size="md"
+              >
+                <span>Download MP3</span>
+              </Button>
+            )}
+
+            {featured.youtubeId && (
+              <Button
+                href={`/releases/${featured.slug}`}
+                variant="hero-outline"
+                size="md"
+              >
+                <span>Watch Video</span>
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {picks.length > 0 && (
+        <aside class="flex flex-col justify-between gap-4 lg:border-l lg:border-line lg:pl-8">
+          <div class="flex items-center justify-between border-b border-line pb-2">
+            <h2 class="font-serif text-[24px] leading-[30px] font-normal text-ink">
+              Just Added
+            </h2>
+            <span class="text-[11px] font-bold tracking-[0.08em] uppercase text-brown">
+              Newest
+            </span>
+          </div>
+
+          <ul class="flex flex-1 flex-col divide-y divide-line">
+            {picks.map((item) => {
+              const dur = formatDuration(item.durationSeconds);
+              return (
+                <li class="flex items-center gap-3 py-3">
+                  <a href={`/releases/${item.slug}`} class="shrink-0">
+                    {item.coverKey ? (
+                      <img
+                        src={mediaUrl(item.coverKey)}
+                        alt=""
+                        width="56"
+                        height="56"
+                        class="h-14 w-14 rounded-sm bg-tint object-cover"
+                      />
+                    ) : (
+                      <div
+                        class="h-14 w-14 rounded-sm bg-tint"
+                        aria-hidden="true"
+                      ></div>
+                    )}
+                  </a>
+
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[11px] font-bold tracking-wider uppercase text-brown">
+                      {typeLabel(item.type)}
+                      {dur && (
+                        <span class="font-normal text-muted">
+                          {" "}
+                          &middot; {dur}
+                        </span>
+                      )}
+                    </p>
+                    <a
+                      href={`/releases/${item.slug}`}
+                      class="mt-0.5 block truncate font-serif text-[18px] leading-[23px] text-ink no-underline hover:text-brown"
+                    >
+                      {item.title}
+                    </a>
+                    <p class="truncate text-[12px] text-muted">
+                      {item.artistName}
+                    </p>
+                  </div>
+
+                  {item.audioKey && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Play ${item.title}`}
+                      data-play={mediaUrl(item.audioKey)}
+                      data-title={item.title}
+                      data-artist={item.artistName}
+                      data-cover={item.coverKey ? mediaUrl(item.coverKey) : ""}
+                      data-duration={item.durationSeconds ?? ""}
+                      data-download={downloadHref(item.slug, item.audioKey)}
+                      class="text-brown hover:bg-brown hover:text-white"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 2.5v11l9-5.5-9-5.5z" />
+                      </svg>
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      )}
+    </div>
+  </section>
+)}

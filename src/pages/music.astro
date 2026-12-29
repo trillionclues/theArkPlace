@@ -1,0 +1,204 @@
+---
+import { and, asc, desc, eq, like, or, sql, type SQL } from 'drizzle-orm';
+import LatestGist from '../components/music/LatestGist.astro';
+import MixtapeSpotlight from '../components/music/MixtapeSpotlight.astro';
+import MusicFeatured from '../components/music/MusicFeatured.astro';
+import MusicFeed from '../components/music/MusicFeed.astro';
+import MusicFilters from '../components/music/MusicFilters.astro';
+import MusicSidebar from '../components/music/MusicSidebar.astro';
+import Base from '../layouts/Base.astro';
+import { artists, posts, releases, tracks } from '../db/schema';
+import { db } from '../lib/db';
+import { mergeStyles } from '../lib/styles';
+
+const VALID_TYPES = new Set(['song', 'video', 'mixtape', 'album']);
+const rawType = Astro.url.searchParams.get('type')?.trim().toLowerCase() ?? '';
+const activeType = VALID_TYPES.has(rawType) ? rawType : '';
+
+const activeStyle = Astro.url.searchParams.get('style')?.trim() ?? '';
+const searchQuery = Astro.url.searchParams.get('q')?.trim() ?? '';
+const rawLetter = Astro.url.searchParams.get('letter')?.trim().toUpperCase() ?? '';
+const activeLetter = /^[A-Z]$/.test(rawLetter) ? rawLetter : '';
+
+const rawPage = Number(Astro.url.searchParams.get('page') ?? '1');
+const page = Number.isInteger(rawPage) && rawPage > 1 ? rawPage : 1;
+const PAGE_SIZE = 20;
+
+const database = db();
+
+// Build combined filter conditions for the chronological feed.
+const conditions: SQL[] = [eq(releases.status, 'published')];
+if (activeType) {
+  conditions.push(eq(releases.type, activeType as 'song' | 'video' | 'mixtape' | 'album'));
+}
+if (activeStyle) {
+  conditions.push(sql`lower(${releases.style}) = ${activeStyle.toLowerCase()}`);
+}
+if (searchQuery) {
+  const pattern = `%${searchQuery}%`;
+  conditions.push(or(like(releases.title, pattern), like(artists.name, pattern))!);
+}
+if (activeLetter) {
+  conditions.push(like(artists.name, `${activeLetter}%`));
+}
+
+const feedRows = await database
+  .select({
+    id: releases.id,
+    title: releases.title,
+    slug: releases.slug,
+    type: releases.type,
+    style: releases.style,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    videoKey: releases.videoKey,
+    description: releases.description,
+    durationSeconds: releases.durationSeconds,
+    publishedAt: releases.publishedAt,
+    downloads: releases.downloads,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(and(...conditions))
+  .orderBy(desc(releases.publishedAt), desc(releases.id))
+  .limit(PAGE_SIZE + 1)
+  .offset((page - 1) * PAGE_SIZE);
+
+const hasMore = feedRows.length > PAGE_SIZE;
+const feedItems = feedRows.slice(0, PAGE_SIZE);
+
+// Featured release = newest published release, plus next 3 picks.
+const newestReleases = await database
+  .select({
+    title: releases.title,
+    slug: releases.slug,
+    type: releases.type,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    videoKey: releases.videoKey,
+    youtubeId: releases.youtubeId,
+    description: releases.description,
+    durationSeconds: releases.durationSeconds,
+    downloads: releases.downloads,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(eq(releases.status, 'published'))
+  .orderBy(desc(releases.publishedAt), desc(releases.id))
+  .limit(4);
+
+const featuredRelease = newestReleases[0];
+const justAddedPicks = newestReleases.slice(1, 4);
+
+// Top 10 of all time by downloads.
+const topTen = await database
+  .select({
+    title: releases.title,
+    slug: releases.slug,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    durationSeconds: releases.durationSeconds,
+    downloads: releases.downloads,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(eq(releases.status, 'published'))
+  .orderBy(desc(releases.downloads))
+  .limit(10);
+
+// Shared style list + any additional styles already used in published releases.
+const dbStyleRows = await database
+  .selectDistinct({ style: releases.style })
+  .from(releases)
+  .where(eq(releases.status, 'published'));
+const styles = mergeStyles(dbStyleRows.map((r) => r.style));
+
+// Newest mixtape + its tracklist (if any).
+const [newestMixtape] = await database
+  .select({
+    id: releases.id,
+    title: releases.title,
+    slug: releases.slug,
+    audioKey: releases.audioKey,
+    coverKey: releases.coverKey,
+    description: releases.description,
+    durationSeconds: releases.durationSeconds,
+    artistName: artists.name,
+  })
+  .from(releases)
+  .innerJoin(artists, eq(releases.artistId, artists.id))
+  .where(and(eq(releases.status, 'published'), eq(releases.type, 'mixtape')))
+  .orderBy(desc(releases.publishedAt), desc(releases.id))
+  .limit(1);
+
+const mixtapeTracks = newestMixtape
+  ? await database
+      .select({
+        position: tracks.position,
+        title: tracks.title,
+        startsAtSeconds: tracks.startsAtSeconds,
+      })
+      .from(tracks)
+      .where(eq(tracks.releaseId, newestMixtape.id))
+      .orderBy(asc(tracks.position))
+  : [];
+
+// Latest gist posts.
+const gistPosts = await database
+  .select({
+    title: posts.title,
+    slug: posts.slug,
+    body: posts.body,
+    publishedAt: posts.publishedAt,
+  })
+  .from(posts)
+  .where(eq(posts.status, 'published'))
+  .orderBy(desc(posts.publishedAt))
+  .limit(3);
+
+const pageTitle =
+  activeType === 'video'
+    ? 'Videos — The Ark Place'
+    : activeType === 'mixtape'
+      ? 'Mixtapes — The Ark Place'
+      : 'Music & Releases — The Ark Place';
+---
+
+<Base title={pageTitle}>
+  <MusicFeatured featured={featuredRelease} picks={justAddedPicks} />
+
+  <MusicFilters
+    activeType={activeType}
+    activeStyle={activeStyle}
+    searchQuery={searchQuery}
+    activeLetter={activeLetter}
+    styles={styles}
+  />
+
+  <div class="mx-auto grid w-full max-w-[1280px] grid-cols-1 items-start gap-10 px-4 py-10 md:grid-cols-[minmax(0,1fr)_345px] md:px-8">
+    <MusicFeed
+      items={feedItems}
+      hasMore={hasMore}
+      page={page}
+      activeType={activeType}
+      activeStyle={activeStyle}
+      searchQuery={searchQuery}
+      activeLetter={activeLetter}
+    />
+
+    <MusicSidebar
+      topTen={topTen}
+      activeType={activeType}
+      activeStyle={activeStyle}
+      searchQuery={searchQuery}
+      activeLetter={activeLetter}
+    />
+  </div>
+
+  <MixtapeSpotlight mixtape={newestMixtape} tracks={mixtapeTracks} />
+
+  <LatestGist posts={gistPosts} />
+</Base>

@@ -1,0 +1,62 @@
+---
+import EmptyState from '../EmptyState.astro';
+import { formatDate } from '../../lib/format';
+
+export interface MusicGistPost {
+  title: string;
+  slug: string;
+  body: string;
+  publishedAt: Date | null;
+}
+
+interface Props {
+  posts: MusicGistPost[];
+}
+
+const { posts } = Astro.props;
+---
+
+<section aria-label="Latest gist posts" class="mx-auto max-w-[1280px] border-t border-line px-4 py-12 md:px-8">
+  <div class="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+    <div>
+      <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+        Stories &amp; Devotionals
+      </p>
+      <h2 class="mt-1 font-serif text-[28px] leading-[34px] font-normal text-ink md:text-[36px] md:leading-[42px]">
+        Latest Gospel Gist
+      </h2>
+    </div>
+    <a href="/coming-soon?section=lyrics-gist" class="text-[12px] font-bold text-brown no-underline hover:underline">
+      All Gist Posts
+    </a>
+  </div>
+
+  {posts.length > 0 ? (
+    <div class="mt-6 grid grid-cols-1 gap-8 md:grid-cols-3">
+      {posts.map((post) => (
+        <article class="flex flex-col gap-2">
+          {post.publishedAt && (
+            <p class="text-[11px] text-muted uppercase tabular-nums">
+              {formatDate(post.publishedAt)}
+            </p>
+          )}
+          <h3 class="font-serif text-[20px] leading-[26px] font-normal text-ink">
+            <a href={`/coming-soon?post=${post.slug}`} class="text-ink no-underline hover:text-brown">
+              {post.title}
+            </a>
+          </h3>
+          <p class="line-clamp-3 text-[13px] leading-[20px] text-body">
+            {post.body}
+          </p>
+        </article>
+      ))}
+    </div>
+  ) : (
+    <div class="mt-6">
+      <EmptyState
+        title="No gist posts yet"
+        description="Gospel news and studio stories will appear here once published."
+      />
+    </div>
+  )}
+</section>

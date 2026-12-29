@@ -1,0 +1,172 @@
+---
+import Button from "../Button.astro";
+import EmptyState from "../EmptyState.astro";
+import { downloadHref, formatCount } from "../../lib/format";
+import { mediaUrl } from "../../lib/media";
+import { buildMusicUrl } from "../../lib/music-url";
+import { whatsappSongSubmissionUrl } from "../../lib/site";
+
+export interface TopTenRelease {
+  title: string;
+  slug: string;
+  audioKey: string | null;
+  coverKey: string | null;
+  durationSeconds: number | null;
+  downloads: number;
+  artistName: string;
+}
+
+interface Props {
+  topTen: TopTenRelease[];
+  activeType: string;
+  activeStyle: string;
+  searchQuery: string;
+  activeLetter: string;
+}
+
+const { topTen, activeType, activeStyle, searchQuery, activeLetter } =
+  Astro.props;
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+---
+
+<aside class="flex min-w-0 flex-col gap-10 md:border-l md:border-line md:pl-8">
+  <section aria-label="Top 10 of all time" class="flex flex-col gap-4">
+    <div class="flex items-center justify-between border-b border-line pb-2">
+      <h2 class="font-serif text-[26px] leading-[32px] font-normal text-ink">
+        Top 10 of all time
+      </h2>
+      <span class="text-[11px] font-bold tracking-[0.08em] uppercase text-brown">
+        Downloads
+      </span>
+    </div>
+
+    {topTen.length > 0 ? (
+      <ol class="flex flex-col divide-y divide-line">
+        {topTen.map((item, idx) => (
+          <li class="flex items-center gap-3 py-2.5">
+            <span
+              class:list={[
+                "w-5 shrink-0 font-sans text-[14px] font-bold tabular-nums",
+                idx < 3 ? "text-brown" : "text-muted",
+              ]}
+            >
+              {String(idx + 1).padStart(2, "0")}
+            </span>
+
+            <div class="min-w-0 flex-1">
+              <a
+                href={`/releases/${item.slug}`}
+                class="block truncate text-[14px] font-bold text-ink no-underline hover:text-brown"
+              >
+                {item.title}
+              </a>
+              <p class="truncate text-[12px] text-muted">
+                {item.artistName} &middot; {formatCount(item.downloads)}
+              </p>
+            </div>
+
+            {item.audioKey && (
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label={`Play ${item.title}`}
+                data-play={mediaUrl(item.audioKey)}
+                data-title={item.title}
+                data-artist={item.artistName}
+                data-cover={item.coverKey ? mediaUrl(item.coverKey) : ""}
+                data-duration={item.durationSeconds ?? ""}
+                data-download={downloadHref(item.slug, item.audioKey)}
+                class="text-brown hover:bg-brown hover:text-white"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M4 2.5v11l9-5.5-9-5.5z" />
+                </svg>
+              </Button>
+            )}
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <EmptyState title="No chart entries yet" />
+    )}
+  </section>
+
+  <section aria-label="Artists A to Z" class="flex flex-col gap-3">
+    <div class="flex items-center justify-between border-b border-line pb-2">
+      <h2 class="font-serif text-[26px] leading-[32px] font-normal text-ink">
+        Artists A to Z
+      </h2>
+      {activeLetter && (
+        <a
+          href={buildMusicUrl({
+            type: activeType,
+            style: activeStyle,
+            q: searchQuery,
+            letter: "",
+          })}
+          class="text-[11px] font-bold text-brown no-underline hover:underline"
+        >
+          Clear
+        </a>
+      )}
+    </div>
+
+    <div
+      class="flex flex-wrap gap-1.5"
+      role="group"
+      aria-label="Filter artists by starting letter"
+    >
+      {letters.map((ch) => {
+        const active = activeLetter === ch;
+        return (
+          <a
+            href={buildMusicUrl({
+              type: activeType,
+              style: activeStyle,
+              q: searchQuery,
+              letter: active ? "" : ch,
+            })}
+            aria-current={active ? "true" : undefined}
+            class:list={[
+              "inline-flex h-7 w-7 items-center justify-center rounded-sm text-[12px] font-bold no-underline transition-colors",
+              active
+                ? "bg-brown text-white"
+                : "border border-line text-ink hover:bg-tint",
+            ]}
+          >
+            {ch}
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  <section
+    aria-label="Send us your song"
+    class="flex flex-col gap-3 rounded-md border border-line bg-tint/60 p-5"
+  >
+    <h2 class="font-serif text-[24px] leading-[30px] font-normal text-ink">
+      Send us your song
+    </h2>
+    <p class="text-[13px] leading-[19px] text-body">
+      Gospel artists and choirs: send your audio or video, cover art, and
+      lyrics. Our editorial team reviews and publishes it.
+    </p>
+    <Button
+      href={whatsappSongSubmissionUrl()}
+      target="_blank"
+      rel="noopener noreferrer"
+      variant="primary"
+      size="sm"
+      class="w-full"
+    >
+      Submit on WhatsApp
+    </Button>
+  </section>
+</aside>

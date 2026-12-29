@@ -1,3 +1,5 @@
+import { BASE_STYLES } from '../../lib/styles';
+
 export interface AdminArtist {
   id: number;
   name: string;
@@ -51,14 +53,7 @@ export const TYPE_OPTIONS = [
   { value: 'album', label: 'Album' },
 ];
 
-export const STYLE_OPTIONS = [
-  { value: 'Worship', label: 'Worship' },
-  { value: 'Praise', label: 'Praise' },
-  { value: 'Acoustic', label: 'Acoustic' },
-  { value: 'Highlife', label: 'Highlife' },
-  { value: 'Choir', label: 'Choir' },
-  { value: 'Contemporary', label: 'Contemporary' },
-];
+export const STYLE_OPTIONS = BASE_STYLES.map((s) => ({ value: s, label: s }));
 
 export const formatDuration = (seconds: number | null): string => {
   if (!seconds || seconds <= 0) return '';

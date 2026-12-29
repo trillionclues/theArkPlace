@@ -1,0 +1,248 @@
+---
+import Button from '../Button.astro';
+import EmptyState from '../EmptyState.astro';
+import {
+  downloadHref,
+  formatCount,
+  formatDate,
+  formatDuration,
+  isMockAudio,
+  typeBadge,
+} from '../../lib/format';
+import { mediaUrl } from '../../lib/media';
+import { buildMusicUrl, getLagosGroup, type LagosGroup } from '../../lib/music-url';
+
+export interface MusicFeedItem {
+  id: number;
+  title: string;
+  slug: string;
+  type: string;
+  style: string | null;
+  audioKey: string | null;
+  coverKey: string | null;
+  videoKey: string | null;
+  description: string | null;
+  durationSeconds: number | null;
+  publishedAt: Date | null;
+  downloads: number;
+  artistName: string;
+}
+
+interface Props {
+  items: MusicFeedItem[];
+  hasMore: boolean;
+  page: number;
+  activeType: string;
+  activeStyle: string;
+  searchQuery: string;
+  activeLetter: string;
+}
+
+const {
+  items,
+  hasMore,
+  page,
+  activeType,
+  activeStyle,
+  searchQuery,
+  activeLetter,
+} = Astro.props;
+
+const groups: LagosGroup[] = ['Today', 'This week', 'Earlier'];
+const grouped = new Map<LagosGroup, MusicFeedItem[]>([
+  ['Today', []],
+  ['This week', []],
+  ['Earlier', []],
+]);
+
+for (const item of items) {
+  grouped.get(getLagosGroup(item.publishedAt))!.push(item);
+}
+
+const hasActiveFilters = Boolean(activeType || activeStyle || searchQuery || activeLetter);
+---
+
+<div class="flex min-w-0 flex-col gap-10">
+  {items.length > 0 ? (
+    <>
+      {groups.map((groupName) => {
+        const groupItems = grouped.get(groupName) ?? [];
+        if (groupItems.length === 0) return null;
+        return (
+          <section aria-label={groupName}>
+            <h2 class="border-b border-line pb-2 font-serif text-[26px] leading-[32px] font-normal text-ink">
+              {groupName}
+            </h2>
+
+            <ul class="flex flex-col divide-y divide-line">
+              {groupItems.map((item) => {
+                const duration = formatDuration(item.durationSeconds);
+                const isVideo = item.type === 'video';
+                return (
+                  <li class="flex flex-col gap-3 py-5 sm:flex-row sm:items-center sm:gap-4">
+                    <div class="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                      <a href={`/releases/${item.slug}`} class="shrink-0">
+                        {item.coverKey ? (
+                          <img
+                            src={mediaUrl(item.coverKey)}
+                            alt=""
+                            width="80"
+                            height="80"
+                            class="h-16 w-16 rounded-sm bg-tint object-cover sm:h-20 sm:w-20"
+                          />
+                        ) : (
+                          <div class="h-16 w-16 rounded-sm bg-tint sm:h-20 sm:w-20" aria-hidden="true"></div>
+                        )}
+                      </a>
+
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span
+                            class:list={[
+                              'rounded-sm px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase',
+                              isVideo ? 'bg-teal text-white' : 'bg-tint text-brown',
+                            ]}
+                          >
+                            {typeBadge(item.type)}
+                          </span>
+                          <span class="text-[11px] text-muted tabular-nums">
+                            {item.publishedAt && formatDate(item.publishedAt)}
+                            {duration && <span> &middot; {duration}</span>}
+                            <span> &middot; {formatCount(item.downloads)} {isVideo ? 'Views' : 'Downloads'}</span>
+                          </span>
+                        </div>
+
+                        <h3 class="mt-1 font-serif text-[20px] leading-[26px] font-normal text-ink">
+                          <a href={`/releases/${item.slug}`} class="text-ink no-underline hover:text-brown">
+                            {item.artistName} &mdash; {item.title}
+                          </a>
+                        </h3>
+
+                        {item.description && (
+                          <p class="mt-0.5 line-clamp-2 text-[13px] leading-[19px] text-body">
+                            {item.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div class="flex shrink-0 items-center gap-2">
+                      {isVideo ? (
+                        <>
+                          <Button href={`/releases/${item.slug}`} variant="primary" size="sm">
+                            <span>Watch</span>
+                          </Button>
+                          {(item.videoKey || isMockAudio(item.audioKey)) && (
+                            <Button
+                              href={
+                                item.videoKey
+                                  ? isMockAudio(item.videoKey)
+                                    ? '/mock/sample.mp3'
+                                    : `/api/download/${item.slug}?format=mp4`
+                                  : '/mock/sample.mp3'
+                              }
+                              download={
+                                !item.videoKey || isMockAudio(item.videoKey)
+                                  ? `${item.slug}.mp4`
+                                  : undefined
+                              }
+                              data-astro-reload
+                              variant="outline"
+                              size="sm"
+                            >
+                              <span>MP4</span>
+                            </Button>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          {item.audioKey && (
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              data-play={mediaUrl(item.audioKey)}
+                              data-title={item.title}
+                              data-artist={item.artistName}
+                              data-cover={item.coverKey ? mediaUrl(item.coverKey) : ''}
+                              data-duration={item.durationSeconds ?? ''}
+                              data-download={downloadHref(item.slug, item.audioKey)}
+                            >
+                              <span>Stream</span>
+                            </Button>
+                          )}
+                          {item.audioKey && (
+                            <Button
+                              href={downloadHref(item.slug, item.audioKey)}
+                              download={isMockAudio(item.audioKey) ? `${item.slug}.mp3` : undefined}
+                              data-astro-reload
+                              variant="outline"
+                              size="sm"
+                            >
+                              <span>MP3</span>
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+
+      {(hasMore || page > 1) && (
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          {page > 1 && (
+            <Button
+              href={buildMusicUrl({
+                type: activeType,
+                style: activeStyle,
+                q: searchQuery,
+                letter: activeLetter,
+                page: page - 1,
+              })}
+              variant="outline"
+              size="sm"
+            >
+              Newer releases
+            </Button>
+          )}
+          {hasMore && (
+            <Button
+              href={buildMusicUrl({
+                type: activeType,
+                style: activeStyle,
+                q: searchQuery,
+                letter: activeLetter,
+                page: page + 1,
+              })}
+              variant="tint"
+              size="sm"
+            >
+              Load older releases
+            </Button>
+          )}
+        </div>
+      )}
+    </>
+  ) : (
+    <EmptyState
+      title="No matching releases"
+      description={
+        hasActiveFilters
+          ? 'No releases matched your current filters or search query.'
+          : 'No published releases are available yet.'
+      }
+    >
+      {hasActiveFilters && (
+        <div class="mt-4">
+          <Button href="/music" variant="primary" size="sm">
+            Reset filters
+          </Button>
+        </div>
+      )}
+    </EmptyState>
+  )}
+</div>

@@ -1,0 +1,125 @@
+---
+import Button from '../Button.astro';
+import { downloadHref, formatDuration, isMockAudio } from '../../lib/format';
+import { mediaUrl } from '../../lib/media';
+
+export interface MixtapeItem {
+  title: string;
+  slug: string;
+  audioKey: string | null;
+  coverKey: string | null;
+  description: string | null;
+  durationSeconds: number | null;
+  artistName: string;
+}
+
+export interface MixtapeTrack {
+  position: number;
+  title: string;
+  startsAtSeconds: number | null;
+}
+
+interface Props {
+  mixtape?: MixtapeItem;
+  tracks: MixtapeTrack[];
+}
+
+const { mixtape, tracks } = Astro.props;
+---
+
+{mixtape && (
+  <section aria-label="Newest mixtape" class="mx-auto max-w-[1280px] border-t border-line px-4 py-12 md:px-8">
+    <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+      Newest Mixtape
+    </p>
+    <div class="mt-2 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center lg:col-span-7">
+        <a href={`/releases/${mixtape.slug}`} class="shrink-0">
+          {mixtape.coverKey ? (
+            <img
+              src={mediaUrl(mixtape.coverKey)}
+              alt=""
+              width="140"
+              height="140"
+              class="h-32 w-32 rounded-sm bg-tint object-cover sm:h-36 sm:w-36"
+            />
+          ) : (
+            <div class="h-32 w-32 rounded-sm bg-tint sm:h-36 sm:w-36" aria-hidden="true"></div>
+          )}
+        </a>
+
+        <div class="min-w-0 flex-1">
+          <h2 class="font-serif text-[28px] leading-[34px] font-normal text-ink">
+            <a href={`/releases/${mixtape.slug}`} class="text-ink no-underline hover:text-brown">
+              {mixtape.title}
+            </a>
+          </h2>
+          <p class="mt-1 text-[14px] font-bold text-body">
+            {mixtape.artistName}
+            {formatDuration(mixtape.durationSeconds) && (
+              <span class="font-normal text-muted"> &middot; {formatDuration(mixtape.durationSeconds)}</span>
+            )}
+          </p>
+          {mixtape.description && (
+            <p class="mt-2 text-[14px] leading-[21px] text-body">
+              {mixtape.description}
+            </p>
+          )}
+
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            {mixtape.audioKey && (
+              <Button
+                variant="primary"
+                size="sm"
+                data-play={mediaUrl(mixtape.audioKey)}
+                data-title={mixtape.title}
+                data-artist={mixtape.artistName}
+                data-cover={mixtape.coverKey ? mediaUrl(mixtape.coverKey) : ''}
+                data-duration={mixtape.durationSeconds ?? ''}
+                data-download={downloadHref(mixtape.slug, mixtape.audioKey)}
+              >
+                <span>Stream Mixtape</span>
+              </Button>
+            )}
+            {mixtape.audioKey && (
+              <Button
+                href={downloadHref(mixtape.slug, mixtape.audioKey)}
+                download={isMockAudio(mixtape.audioKey) ? `${mixtape.slug}.mp3` : undefined}
+                data-astro-reload
+                variant="outline"
+                size="sm"
+              >
+                <span>Download MP3</span>
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {tracks.length > 0 && (
+        <div class="lg:col-span-5 lg:border-l lg:border-line lg:pl-8">
+          <p class="border-b border-line pb-2 text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+            Tracklist
+          </p>
+          <ol class="flex flex-col divide-y divide-line">
+            {tracks.map((t) => (
+              <li class="flex items-center justify-between gap-4 py-2.5 text-[14px]">
+                <span class="min-w-0 truncate text-ink">
+                  <span class="mr-2 font-bold text-brown tabular-nums">
+                    {String(t.position).padStart(2, '0')}
+                  </span>
+                  {t.title}
+                </span>
+                {t.startsAtSeconds !== null && (
+                  <span class="shrink-0 text-[12px] text-muted tabular-nums">
+                    {formatDuration(t.startsAtSeconds) ?? '0:00'}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  </section>
+)}
