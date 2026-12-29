@@ -67,6 +67,7 @@ const weeklyCharts = await db()
                   size="icon"
                   aria-label={`Play ${item.title}`}
                   data-play={mediaUrl(item.audioKey)}
+                  data-slug={item.slug}
                   data-title={item.title}
                   data-artist={item.artistName}
                   data-cover={item.coverKey ? mediaUrl(item.coverKey) : ""}

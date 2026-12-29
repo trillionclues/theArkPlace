@@ -1,0 +1,342 @@
+---
+import { and, desc, eq, gte, gt, inArray, sql, type SQL } from 'drizzle-orm';
+import Button from '../components/Button.astro';
+import EmptyState from '../components/EmptyState.astro';
+import Base from '../layouts/Base.astro';
+import { artists, dailyStats, releases } from '../db/schema';
+import { lagosDay } from '../lib/date';
+import { db } from '../lib/db';
+import { downloadHref, formatCount, formatDuration, typeLabel } from '../lib/format';
+import { mediaUrl } from '../lib/media';
+
+type Period = 'week' | 'month' | 'all';
+type RankBy = 'downloads' | 'plays';
+type TypeFilter = 'all' | 'audio' | 'video' | 'mixtape';
+
+const rawPeriod = Astro.url.searchParams.get('period')?.trim().toLowerCase();
+const period: Period =
+  rawPeriod === 'month' ? 'month' : rawPeriod === 'all' ? 'all' : 'week';
+
+const rawBy = Astro.url.searchParams.get('by')?.trim().toLowerCase();
+const rankBy: RankBy = rawBy === 'plays' ? 'plays' : 'downloads';
+
+const rawType = Astro.url.searchParams.get('type')?.trim().toLowerCase();
+const typeFilter: TypeFilter =
+  rawType === 'audio' || rawType === 'video' || rawType === 'mixtape' ? rawType : 'all';
+
+const buildChartUrl = (opts: { period?: Period; by?: RankBy; type?: TypeFilter }): string => {
+  const sp = new URLSearchParams();
+  const p = opts.period ?? period;
+  const b = opts.by ?? rankBy;
+  const t = opts.type ?? typeFilter;
+  if (p !== 'week') sp.set('period', p);
+  if (b !== 'downloads') sp.set('by', b);
+  if (t !== 'all') sp.set('type', t);
+  const qs = sp.toString();
+  return qs ? `/charts?${qs}` : '/charts';
+};
+
+const database = db();
+
+const typeConditions: SQL[] = [eq(releases.status, 'published')];
+if (typeFilter === 'audio') {
+  typeConditions.push(inArray(releases.type, ['song', 'album']));
+} else if (typeFilter === 'video') {
+  typeConditions.push(eq(releases.type, 'video'));
+} else if (typeFilter === 'mixtape') {
+  typeConditions.push(eq(releases.type, 'mixtape'));
+}
+
+interface ChartEntry {
+  title: string;
+  slug: string;
+  type: string;
+  audioKey: string | null;
+  coverKey: string | null;
+  durationSeconds: number | null;
+  artistName: string;
+  metricCount: number;
+}
+
+let entries: ChartEntry[] = [];
+
+if (period === 'all') {
+  const metricCol = rankBy === 'plays' ? releases.plays : releases.downloads;
+  const rows = await database
+    .select({
+      title: releases.title,
+      slug: releases.slug,
+      type: releases.type,
+      audioKey: releases.audioKey,
+      coverKey: releases.coverKey,
+      durationSeconds: releases.durationSeconds,
+      artistName: artists.name,
+      metricCount: metricCol,
+    })
+    .from(releases)
+    .innerJoin(artists, eq(releases.artistId, artists.id))
+    .where(and(...typeConditions, gt(metricCol, 0)))
+    .orderBy(desc(metricCol), desc(releases.publishedAt))
+    .limit(10);
+
+  entries = rows;
+} else {
+  const sinceDay = lagosDay(period === 'week' ? 6 : 29);
+  const metricSum =
+    rankBy === 'plays'
+      ? sql<number>`coalesce(sum(${dailyStats.plays}), 0)`
+      : sql<number>`coalesce(sum(${dailyStats.downloads}), 0)`;
+
+  const rows = await database
+    .select({
+      title: releases.title,
+      slug: releases.slug,
+      type: releases.type,
+      audioKey: releases.audioKey,
+      coverKey: releases.coverKey,
+      durationSeconds: releases.durationSeconds,
+      artistName: artists.name,
+      metricCount: metricSum,
+    })
+    .from(dailyStats)
+    .innerJoin(releases, eq(dailyStats.releaseId, releases.id))
+    .innerJoin(artists, eq(releases.artistId, artists.id))
+    .where(and(...typeConditions, gte(dailyStats.day, sinceDay)))
+    .groupBy(releases.id)
+    .having(sql`${metricSum} > 0`)
+    .orderBy(desc(metricSum), desc(releases.publishedAt))
+    .limit(10);
+
+  entries = rows.map((r) => ({ ...r, metricCount: Number(r.metricCount) }));
+}
+
+const periodLabel =
+  period === 'week' ? 'This Week' : period === 'month' ? 'This Month' : 'All Time';
+const periodSub =
+  period === 'week'
+    ? 'Last 7 days (Africa/Lagos)'
+    : period === 'month'
+      ? 'Last 30 days (Africa/Lagos)'
+      : 'All-time totals';
+const metricLabel = rankBy === 'plays' ? 'Plays' : 'Downloads';
+---
+
+<Base title={`${periodLabel} Charts — The Ark Place`}>
+  <section class="mx-auto max-w-[1280px] px-4 py-8 md:px-8 md:py-10">
+    {/* Header & Period Tabs */}
+    <div class="flex flex-col justify-between gap-4 border-b border-line pb-6 md:flex-row md:items-end">
+      <div>
+        <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-brown">
+          /Charts &middot; Daily Lagos Time &amp; All-Time
+        </p>
+        <h1 class="mt-1 font-serif text-[32px] leading-[38px] font-normal text-ink md:text-[44px] md:leading-[50px]">
+          Top Worship Charts
+        </h1>
+        <p class="mt-2 max-w-2xl text-[14px] leading-[21px] text-body md:text-[15px]">
+          Top 10 gospel releases ranked by verified MP3/MP4 downloads and 30-second audio stream plays. YouTube video views are not counted as plays.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-6 border-b border-line md:border-b-0" role="tablist" aria-label="Chart period">
+        {(
+          [
+            { id: 'week', label: 'This week' },
+            { id: 'month', label: 'This month' },
+            { id: 'all', label: 'All time' },
+          ] as const
+        ).map((tab) => {
+          const active = period === tab.id;
+          return (
+            <a
+              href={buildChartUrl({ period: tab.id })}
+              role="tab"
+              aria-selected={active ? 'true' : 'false'}
+              class:list={[
+                'inline-flex h-10 items-center text-[14px] font-bold no-underline transition-colors',
+                active
+                  ? 'border-b-2 border-brown text-ink'
+                  : 'text-muted hover:text-ink',
+              ]}
+            >
+              {tab.label}
+            </a>
+          );
+        })}
+      </div>
+    </div>
+
+    {/* Type Filters & Rank-By Toggle */}
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line py-4">
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by type">
+        {(
+          [
+            { id: 'all', label: 'All Types' },
+            { id: 'audio', label: 'Audio' },
+            { id: 'video', label: 'Video' },
+            { id: 'mixtape', label: 'Mixtapes' },
+          ] as const
+        ).map((opt) => {
+          const active = typeFilter === opt.id;
+          return (
+            <a
+              href={buildChartUrl({ type: opt.id })}
+              aria-current={active ? 'true' : undefined}
+              class:list={[
+                'inline-flex h-[30px] items-center rounded-full px-3.5 text-[12px] font-bold no-underline transition-colors',
+                active
+                  ? 'bg-brown text-white'
+                  : 'border border-line bg-transparent text-ink hover:bg-tint',
+              ]}
+            >
+              {opt.label}
+            </a>
+          );
+        })}
+      </div>
+
+      <div class="flex items-center gap-2" role="group" aria-label="Rank by metric">
+        <span class="text-[11px] font-bold tracking-[0.08em] uppercase text-muted">
+          Rank by
+        </span>
+        {(
+          [
+            { id: 'downloads', label: 'Downloads' },
+            { id: 'plays', label: 'Plays' },
+          ] as const
+        ).map((m) => {
+          const active = rankBy === m.id;
+          return (
+            <a
+              href={buildChartUrl({ by: m.id })}
+              aria-current={active ? 'true' : undefined}
+              class:list={[
+                'inline-flex h-[30px] items-center rounded-full px-3.5 text-[12px] font-bold no-underline transition-colors',
+                active
+                  ? 'bg-brown text-white'
+                  : 'border border-line bg-transparent text-ink hover:bg-tint',
+              ]}
+            >
+              {m.label}
+            </a>
+          );
+        })}
+      </div>
+    </div>
+
+    {/* Chart List */}
+    <div class="mt-8">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+        <h2 class="font-serif text-[26px] leading-[32px] font-normal text-ink">
+          {periodLabel} &middot; Top 10 by {metricLabel}
+        </h2>
+        <span class="text-[12px] text-muted">{periodSub}</span>
+      </div>
+
+      {entries.length > 0 ? (
+        <ol class="flex flex-col divide-y divide-line">
+          {entries.map((item, idx) => {
+            const dur = formatDuration(item.durationSeconds);
+            return (
+              <li class="flex items-center justify-between gap-3 py-4 sm:gap-4">
+                <div class="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                  <span
+                    class:list={[
+                      'w-6 shrink-0 font-sans text-[15px] font-bold tabular-nums',
+                      idx < 3 ? 'text-brown' : 'text-muted',
+                    ]}
+                  >
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+
+                  <a href={`/releases/${item.slug}`} class="shrink-0">
+                    {item.coverKey ? (
+                      <img
+                        src={mediaUrl(item.coverKey)}
+                        alt=""
+                        width="56"
+                        height="56"
+                        class="h-14 w-14 rounded-sm bg-tint object-cover"
+                      />
+                    ) : (
+                      <div class="h-14 w-14 rounded-sm bg-tint" aria-hidden="true"></div>
+                    )}
+                  </a>
+
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[11px] font-bold tracking-wider uppercase text-brown">
+                      {typeLabel(item.type)}
+                      {dur && <span class="font-normal text-muted"> &middot; {dur}</span>}
+                    </p>
+                    <h3 class="mt-0.5 truncate font-serif text-[20px] leading-[26px] font-normal text-ink">
+                      <a href={`/releases/${item.slug}`} class="text-ink no-underline hover:text-brown">
+                        {item.title}
+                      </a>
+                    </h3>
+                    <p class="truncate text-[13px] text-body">
+                      {item.artistName}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex shrink-0 items-center gap-3">
+                  <div class="text-right">
+                    <p class="text-[15px] font-bold text-ink tabular-nums">
+                      {formatCount(item.metricCount)}
+                    </p>
+                    <p class="text-[11px] text-muted lowercase">{metricLabel}</p>
+                  </div>
+
+                  {item.audioKey && (
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      aria-label={`Play ${item.title}`}
+                      data-play={mediaUrl(item.audioKey)}
+                      data-slug={item.slug}
+                      data-title={item.title}
+                      data-artist={item.artistName}
+                      data-cover={item.coverKey ? mediaUrl(item.coverKey) : ''}
+                      data-duration={item.durationSeconds ?? ''}
+                      data-download={downloadHref(item.slug, item.audioKey)}
+                      class="text-brown hover:bg-brown hover:text-white"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path d="M4 2.5v11l9-5.5-9-5.5z" />
+                      </svg>
+                    </Button>
+                  )}
+
+                  <Button
+                    href={`/releases/${item.slug}`}
+                    variant="outline"
+                    size="icon"
+                    aria-label={`Open ${item.title}`}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M3 8h10m0 0l-3.5-3.5M13 8l-3.5 3.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <div class="mt-6">
+          <EmptyState
+            title={`No ${metricLabel.toLowerCase()} recorded for ${periodLabel.toLowerCase()}`}
+            description="Daily charts only show releases with activity in the selected window."
+          >
+            {period !== 'all' && (
+              <div class="mt-4">
+                <Button href={buildChartUrl({ period: 'all' })} variant="primary" size="sm">
+                  View All-Time Chart
+                </Button>
+              </div>
+            )}
+          </EmptyState>
+        </div>
+      )}
+    </div>
+  </section>
+</Base>

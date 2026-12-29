@@ -76,6 +76,40 @@
 </div>
 
 <script>
+  const memoryPlayed = new Set<string>();
+  const PLAY_THRESHOLD_SECONDS = 30;
+  let currentSlug = '';
+  let listenedSeconds = 0;
+  let lastTrackTime: number | null = null;
+  let playReportedForCurrent = false;
+
+  const hasSessionPlay = (slug: string): boolean => {
+    if (memoryPlayed.has(slug)) return true;
+    try {
+      return window.sessionStorage.getItem(`ark_played_${slug}`) === '1';
+    } catch {
+      return false;
+    }
+  };
+
+  const markSessionPlay = (slug: string) => {
+    memoryPlayed.add(slug);
+    try {
+      window.sessionStorage.setItem(`ark_played_${slug}`, '1');
+    } catch {
+      // Fallback to in-memory Set when sessionStorage is unavailable.
+    }
+  };
+
+  const reportPlayIfEligible = (slug: string) => {
+    if (!slug || playReportedForCurrent || hasSessionPlay(slug)) return;
+    playReportedForCurrent = true;
+    markSessionPlay(slug);
+    void fetch(`/api/play/${encodeURIComponent(slug)}`, { method: 'POST' }).catch(() => {
+      // Ignore network errors so playback is never interrupted.
+    });
+  };
+
   const formatTime = (seconds: number): string => {
     if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
     const mins = Math.floor(seconds / 60);
@@ -121,9 +155,24 @@
       }
     });
 
-    audio.addEventListener('play', syncPlayState);
-    audio.addEventListener('pause', syncPlayState);
-    audio.addEventListener('ended', syncPlayState);
+    audio.addEventListener('play', () => {
+      lastTrackTime = audio.currentTime;
+      syncPlayState();
+    });
+    audio.addEventListener('pause', () => {
+      lastTrackTime = null;
+      syncPlayState();
+    });
+    audio.addEventListener('ended', () => {
+      lastTrackTime = null;
+      syncPlayState();
+    });
+    audio.addEventListener('seeking', () => {
+      lastTrackTime = null;
+    });
+    audio.addEventListener('seeked', () => {
+      lastTrackTime = audio.paused ? null : audio.currentTime;
+    });
 
     audio.addEventListener('loadedmetadata', () => {
       if (duration && Number.isFinite(audio.duration)) {
@@ -140,11 +189,27 @@
         seek.max = String(audio.duration);
         seek.value = String(audio.currentTime);
       }
+
+      if (!audio.paused && !audio.seeking) {
+        if (lastTrackTime !== null) {
+          const delta = audio.currentTime - lastTrackTime;
+          if (delta > 0 && delta < 2) {
+            listenedSeconds += delta;
+            if (listenedSeconds >= PLAY_THRESHOLD_SECONDS) {
+              reportPlayIfEligible(currentSlug);
+            }
+          }
+        }
+        lastTrackTime = audio.currentTime;
+      } else {
+        lastTrackTime = null;
+      }
     });
 
     seek?.addEventListener('input', () => {
       const targetTime = Number(seek.value);
       if (Number.isFinite(targetTime)) {
+        lastTrackTime = null;
         audio.currentTime = targetTime;
       }
     });
@@ -163,7 +228,8 @@
     const src = button.dataset.play;
     if (!src) return;
 
-    const sameTrack = els.audio.getAttribute('data-current-src') === src;
+    const slug = button.dataset.slug ?? '';
+    const sameTrack = els.audio.getAttribute('data-current-src') === src && currentSlug === slug;
     if (sameTrack) {
       if (els.audio.paused) {
         void els.audio.play();
@@ -172,6 +238,11 @@
       }
       return;
     }
+
+    currentSlug = slug;
+    listenedSeconds = 0;
+    lastTrackTime = null;
+    playReportedForCurrent = slug ? hasSessionPlay(slug) : false;
 
     els.audio.setAttribute('data-current-src', src);
     els.audio.src = src;

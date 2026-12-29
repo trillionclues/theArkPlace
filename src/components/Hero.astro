@@ -68,6 +68,7 @@ const { hero } = Astro.props;
             variant="hero-primary"
             size="md"
             data-play={mediaUrl(hero.audioKey)}
+            data-slug={hero.slug}
             data-title={hero.title}
             data-artist={hero.artistName}
             data-cover={hero.coverKey ? mediaUrl(hero.coverKey) : ''}

@@ -16,9 +16,10 @@ export interface ChartRelease {
 
 interface Props {
   items: ChartRelease[];
+  periodLabel?: string;
 }
 
-const { items } = Astro.props;
+const { items, periodLabel = 'All time' } = Astro.props;
 ---
 
 <section id="charts" aria-label="Top 5 Gospel Charts" class="flex flex-col gap-4">
@@ -27,7 +28,7 @@ const { items } = Astro.props;
       Top 5 Gospel Charts
     </h2>
     <span class="text-[11px] font-bold tracking-[0.08em] uppercase text-brown">
-      All time
+      {periodLabel}
     </span>
   </div>
 
@@ -62,6 +63,7 @@ const { items } = Astro.props;
                 size="icon"
                 aria-label={`Play ${item.title}`}
                 data-play={mediaUrl(item.audioKey)}
+                data-slug={item.slug}
                 data-title={item.title}
                 data-artist={item.artistName}
                 data-cover={item.coverKey ? mediaUrl(item.coverKey) : ''}
