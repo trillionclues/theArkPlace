@@ -40,7 +40,7 @@ const lyricsLines = featuredLyrics?.lyrics
           Featured Lyrics
         </p>
         <a
-          href="/coming-soon?section=lyrics-gist"
+          href="/gist?view=lyrics"
           class="text-[12px] font-bold text-brown no-underline hover:underline"
         >
           All Lyrics
@@ -79,7 +79,7 @@ const lyricsLines = featuredLyrics?.lyrics
         Gospel Gist &amp; News
       </p>
       <a
-        href="/coming-soon?section=lyrics-gist"
+        href="/gist?view=gist"
         class="text-[12px] font-bold text-brown no-underline hover:underline"
       >
         More Stories
@@ -96,7 +96,7 @@ const lyricsLines = featuredLyrics?.lyrics
               </p>
             )}
             <h3 class="mt-1 font-serif text-[20px] leading-[26px] font-normal text-ink">
-              <a href={`/coming-soon?post=${post.slug}`} class="text-ink no-underline hover:text-brown">
+              <a href={`/gist/${post.slug}`} class="text-ink no-underline hover:text-brown">
                 {post.title}
               </a>
             </h3>

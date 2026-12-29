@@ -2,10 +2,11 @@ import React from 'react';
 
 interface Props {
   isDev: boolean;
-  onNewUpload: () => void;
+  activeSection?: 'releases' | 'gist';
+  onNewUpload?: () => void;
 }
 
-export default function AdminHeader({ isDev, onNewUpload }: Props) {
+export default function AdminHeader({ isDev, activeSection = 'releases', onNewUpload }: Props) {
   return (
     <header className="w-full bg-ink text-cream">
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-4 md:px-8">
@@ -29,17 +30,33 @@ export default function AdminHeader({ isDev, onNewUpload }: Props) {
           </a>
 
           <nav aria-label="Admin navigation" className="hidden items-center gap-6 md:flex">
-            <button
-              type="button"
-              onClick={onNewUpload}
-              className="cursor-pointer bg-transparent text-[13px] font-bold text-peach hover:underline"
+            {onNewUpload ? (
+              <button
+                type="button"
+                onClick={onNewUpload}
+                className="cursor-pointer bg-transparent text-[13px] font-bold text-peach hover:underline"
+              >
+                Upload Studio
+              </button>
+            ) : (
+              <a href="/admin" className="text-[13px] font-bold text-cream/80 no-underline hover:text-cream">
+                Upload Studio
+              </a>
+            )}
+            <a
+              href="/admin#manage-catalog"
+              className={`text-[13px] font-bold no-underline ${
+                activeSection === 'releases' ? 'text-peach' : 'text-cream/80 hover:text-cream'
+              }`}
             >
-              Upload Studio
-            </button>
-            <a href="#manage-catalog" className="text-[13px] font-bold text-cream/80 no-underline hover:text-cream">
               Manage Catalog
             </a>
-            <a href="/coming-soon?section=lyrics-gist" className="text-[13px] font-bold text-cream/80 no-underline hover:text-cream">
+            <a
+              href="/admin/gist"
+              className={`text-[13px] font-bold no-underline ${
+                activeSection === 'gist' ? 'text-peach' : 'text-cream/80 hover:text-cream'
+              }`}
+            >
               Lyrics &amp; Gist
             </a>
           </nav>

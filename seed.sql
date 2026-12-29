@@ -284,7 +284,9 @@ INSERT OR IGNORE INTO posts (title, slug, body, cover_key, status, published_at)
   (
     'Harbor Choir Announces 10-City Autumn Worship Gathering',
     'harbor-choir-autumn-gathering',
-    'Harbor Choir will open a ten-city acoustic worship tour this autumn, bringing stripped-back sanctuary arrangements and local choir collaborations to community halls.',
+    'Harbor Choir will open a ten-city acoustic worship tour this autumn, bringing stripped-back sanctuary arrangements and local choir collaborations to community halls.' || char(10) || char(10) ||
+    'Rather than relying on heavy backing tracks, the ensemble is traveling with an upright piano, acoustic strings, and a small horn section so every room can sing together without distraction.' || char(10) || char(10) ||
+    'Live audio recordings from select evenings will be released on The Ark Place for streaming and free MP3 download throughout the season.',
     '/mock/hero-choir.jpg',
     'published',
     unixepoch() - 7200
@@ -292,7 +294,8 @@ INSERT OR IGNORE INTO posts (title, slug, body, cover_key, status, published_at)
   (
     'Inside the Live Brass Session Behind Jubilee Horn Medley',
     'inside-jubilee-horn-medley-session',
-    'Kofi Mensah & Brass spent two days miking vintage horns and Hammond cabinets in a wooden rehearsal room to capture an unhurried, congregation-ready live sound.',
+    'Kofi Mensah & Brass spent two days miking vintage horns and Hammond cabinets in a wooden rehearsal room to capture an unhurried, congregation-ready live sound.' || char(10) || char(10) ||
+    'Instead of isolating each player in separate booths, the band arranged the room in a wide circle so the horns, organ, and choir could react to one another in real time.',
     '/mock/cover-3.jpg',
     'published',
     unixepoch() - 93600
@@ -300,8 +303,90 @@ INSERT OR IGNORE INTO posts (title, slug, body, cover_key, status, published_at)
   (
     'How Acoustic Choirs Are Bringing Handwritten Chord Sheets Back',
     'acoustic-choirs-handwritten-chord-sheets',
-    'From small living-room fellowships to Sunday gatherings, songwriters are publishing plain chord charts alongside their singles so any church pianist can learn them in minutes.',
+    'From small living-room fellowships to Sunday gatherings, songwriters are publishing plain chord charts alongside their singles so any church pianist can learn them in minutes.' || char(10) || char(10) ||
+    'The shift has made it easier for smaller congregations to introduce new worship songs without needing complex stems or expensive software.',
     '/mock/cover-1.jpg',
     'published',
     unixepoch() - 180000
+  ),
+  (
+    'Miriam Boateng Shares Notes From Her Evening Prayer Sessions',
+    'miriam-boateng-evening-prayer-notes',
+    'Vocalist Miriam Boateng has released a series of voice-memo sketches that later grew into her single Lamp Unto My Steps.' || char(10) || char(10) ||
+    'She credits quiet weeknight gatherings and simple four-chord piano progressions for shaping the melody and lyrics.',
+    '/mock/cover-2.jpg',
+    'published',
+    unixepoch() - 266400
+  ),
+  (
+    'Selector Gideon on Curating Non-Stop Sunday Praise Mixtapes',
+    'selector-gideon-curating-praise-mixtapes',
+    'Putting together a forty-minute highlife and praise medley requires more than matching tempos; it means listening for key transitions that keep a room lifted.' || char(10) || char(10) ||
+    'In a brief studio note, Selector Gideon shared how he pairs classic choir choruses with fresh brass-driven praise tracks.',
+    '/mock/cover-4.jpg',
+    'published',
+    unixepoch() - 352800
+  ),
+  (
+    'Why Single-Take Sanctuary Recordings Are Resonating Again',
+    'single-take-sanctuary-recordings',
+    'Listeners are increasingly drawn to live room recordings where you can hear wooden floors, breath, and unedited congregational harmony.' || char(10) || char(10) ||
+    'Engineers across Lagos and Accra say keeping natural room ambience intact helps listeners feel present in the moment.',
+    '/mock/hero-choir.jpg',
+    'published',
+    unixepoch() - 439200
+  ),
+  (
+    'Tobi Adeyemi Opens Courtyard Studio for Young Songwriters',
+    'tobi-adeyemi-courtyard-studio',
+    'Acoustic worship leader Tobi Adeyemi has begun hosting monthly daytime sessions for emerging gospel writers who need a quiet space to record.' || char(10) || char(10) ||
+    'Each session pairs a songwriter with a single ribbon microphone and an acoustic guitar or upright piano.',
+    '/mock/cover-1.jpg',
+    'published',
+    unixepoch() - 525600
+  ),
+  (
+    'Upper Room Sessions: Behind the Four-Track Live EP',
+    'upper-room-sessions-behind-the-ep',
+    'Harbor Choir recorded all four songs of Upper Room Sessions in a single Friday evening service with minimal overdubs.' || char(10) || char(10) ||
+    'The EP focuses on patient, reflective arrangements built for midweek devotionals and quiet morning prayer.',
+    '/mock/cover-4.jpg',
+    'published',
+    unixepoch() - 612000
+  ),
+  (
+    'Brass Sections Return to Modern Highlife Gospel Arrangements',
+    'brass-sections-highlife-gospel',
+    'Trumpets, tenor saxophones, and trombones are taking center stage again in contemporary praise recordings.' || char(10) || char(10) ||
+    'Arrangers say live horn lines bring a warmth and rhythmic lift that synthesized patches rarely match.',
+    '/mock/cover-3.jpg',
+    'published',
+    unixepoch() - 698400
+  ),
+  (
+    'Building a Church Choir Rehearsal Library From Scratch',
+    'church-choir-rehearsal-library',
+    'Choir directors shared practical tips on organizing vocal parts, plain-text lyric sheets, and reference recordings for weekly rehearsals.' || char(10) || char(10) ||
+    'Keeping recordings accessible in standard MP3 format ensures every member can practice on their phone during the week.',
+    '/mock/cover-2.jpg',
+    'published',
+    unixepoch() - 784800
+  ),
+  (
+    'Midnight Devotional Mix Vol. 2: Track Notes and Themes',
+    'midnight-devotional-mix-vol-2-notes',
+    'Designed for late-night prayer and quiet reflection, Midnight Devotional Mix Vol. 2 blends gentle piano instrumentals with slow-tempo vocal worship.' || char(10) || char(10) ||
+    'Each transition is mixed to avoid sudden volume spikes so the session flows smoothly from start to finish.',
+    '/mock/cover-2.jpg',
+    'published',
+    unixepoch() - 871200
+  ),
+  (
+    'Community Song Submissions Now Open for Seasonal Features',
+    'community-song-submissions-open',
+    'Independent gospel artists and local choirs can now submit master MP3s, cover artwork, and lyric sheets directly to our editorial team.' || char(10) || char(10) ||
+    'Every submission is reviewed for audio clarity and published with full artist credits.',
+    '/mock/cover-1.jpg',
+    'published',
+    unixepoch() - 957600
   );

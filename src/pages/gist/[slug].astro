@@ -1,0 +1,156 @@
+---
+import { and, desc, eq, ne } from 'drizzle-orm';
+import Button from '../../components/Button.astro';
+import Base from '../../layouts/Base.astro';
+import { posts } from '../../db/schema';
+import { db } from '../../lib/db';
+import { formatDate } from '../../lib/format';
+import { mediaUrl } from '../../lib/media';
+
+const { slug } = Astro.params;
+const database = db();
+
+const [post] = await database
+  .select({
+    id: posts.id,
+    title: posts.title,
+    slug: posts.slug,
+    body: posts.body,
+    coverKey: posts.coverKey,
+    publishedAt: posts.publishedAt,
+  })
+  .from(posts)
+  .where(and(eq(posts.slug, slug ?? ''), eq(posts.status, 'published')))
+  .limit(1);
+
+if (!post) {
+  return new Response(null, { status: 404, statusText: 'Not Found' });
+}
+
+const morePosts = await database
+  .select({
+    title: posts.title,
+    slug: posts.slug,
+    coverKey: posts.coverKey,
+    publishedAt: posts.publishedAt,
+  })
+  .from(posts)
+  .where(and(eq(posts.status, 'published'), ne(posts.id, post.id)))
+  .orderBy(desc(posts.publishedAt), desc(posts.id))
+  .limit(3);
+
+const paragraphs = post.body
+  .split(/\n\s*\n/)
+  .map((p) => p.trim())
+  .filter(Boolean);
+
+const coverUrl = post.coverKey ? mediaUrl(post.coverKey) : null;
+const firstParagraph = paragraphs[0] ?? post.title;
+const metaDesc = firstParagraph.length <= 160 ? firstParagraph : `${firstParagraph.slice(0, 157)}...`;
+const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${post.title} ${Astro.url.href}`)}`;
+---
+
+<Base
+  title={`${post.title} — The Ark Place`}
+  description={metaDesc}
+  image={coverUrl ?? undefined}
+>
+  <article class="mx-auto max-w-[1280px] px-4 py-8 md:px-8 md:py-12">
+    {/* Eyebrow (date only) + Share */}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="text-[11px] font-bold tracking-[0.1em] uppercase text-brown">
+        {post.publishedAt ? formatDate(post.publishedAt) : 'Editorial'}
+      </p>
+
+      <div class="flex items-center gap-2">
+        <Button
+          href={whatsappHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="outline"
+          size="sm"
+        >
+          WhatsApp
+        </Button>
+        <Button
+          id="copy-gist-link"
+          variant="outline"
+          size="sm"
+          data-copy-url={Astro.url.href}
+        >
+          Copy Link
+        </Button>
+      </div>
+    </div>
+
+    <h1 class="mt-4 font-serif text-[32px] leading-[38px] font-normal text-ink md:text-[48px] md:leading-[54px]">
+      {post.title}
+    </h1>
+
+    {coverUrl && (
+      <div class="mt-6 overflow-hidden rounded-md bg-tint">
+        <img src={coverUrl} alt="" class="aspect-[16/9] w-full object-cover" />
+      </div>
+    )}
+
+    <div class="mt-8 flex max-w-3xl flex-col gap-5 text-[16px] leading-[26px] text-body">
+      {paragraphs.map((para) => (
+        <p class="whitespace-pre-line">{para}</p>
+      ))}
+    </div>
+
+    {/* 3 More Posts */}
+    {morePosts.length > 0 && (
+      <section aria-label="More from The Ark Place" class="mt-14 border-t border-line pt-10">
+        <h2 class="font-serif text-[26px] leading-[32px] font-normal text-ink">
+          More from The Ark Place
+        </h2>
+
+        <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+          {morePosts.map((item) => (
+            <a href={`/gist/${item.slug}`} class="flex flex-col gap-2 text-ink no-underline group">
+              {item.coverKey ? (
+                <img
+                  src={mediaUrl(item.coverKey)}
+                  alt=""
+                  class="aspect-[16/10] w-full rounded-sm bg-tint object-cover"
+                />
+              ) : (
+                <div class="aspect-[16/10] w-full rounded-sm bg-tint" aria-hidden="true"></div>
+              )}
+              {item.publishedAt && (
+                <p class="text-[11px] text-muted uppercase tabular-nums">
+                  {formatDate(item.publishedAt)}
+                </p>
+              )}
+              <h3 class="font-serif text-[19px] leading-[24px] font-normal text-ink group-hover:text-brown">
+                {item.title}
+              </h3>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </article>
+</Base>
+
+<script>
+  const setupGistShare = () => {
+    const copyBtn = document.getElementById('copy-gist-link');
+    if (!copyBtn) return;
+    copyBtn.addEventListener('click', async () => {
+      const url = copyBtn.getAttribute('data-copy-url') || window.location.href;
+      try {
+        await navigator.clipboard.writeText(url);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy Link';
+        }, 2000);
+      } catch {
+        copyBtn.textContent = 'Copy failed';
+      }
+    });
+  };
+
+  document.addEventListener('astro:page-load', setupGistShare);
+</script>
